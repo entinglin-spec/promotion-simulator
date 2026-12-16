@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Portal 2.0 — 優惠規則試算</title>
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root {
+  /* 沿用 menu-settings-prototype 的色票 */
+  --pri: #58B6A8; --pri-d: #279684; --pri-t: #2f8f81; --pri-bg: #E1F2F0; --bg: #F5F8F9; --line: #E4E6E9; --bd: #D4D4D4;
+  --txt: #53545C; --sub: #8E8F98; --sec: #5292D9; --gray: #F3F3F4;
+  --ok: #4CAF50; --ok-bg: #EDF7ED; --ok-t: #1E4620; --warn: #d97706; --warn-bg: #fff4e0;
+  --err: #E8574D; --err-bg: #FDEDED; --err-t: #5F2120;
+  --shadow: 0 6px 54px rgba(0,0,0,.05);
+}
+html, body { margin: 0; height: 100%; }
+body { font-family: "PingFang TC","Noto Sans TC","Microsoft JhengHei",-apple-system,"Segoe UI",sans-serif; font-size: 14px; line-height: 1.5; color: var(--txt); background: var(--bg); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button { font-family: inherit; color: inherit; cursor: pointer; }
+input, select, textarea { font-family: inherit; font-size: 14px; color: var(--txt); }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; }
+h1, h2 { margin: 0; color: var(--txt); }
+h1 { font-size: 20px; font-weight: 600; } h2 { font-size: 16px; font-weight: 600; }
+.hint { font-size: 12px; color: var(--sub); margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ===== 外框：側欄 + 頂欄 + 頁籤（同 menu-settings-prototype） ===== */
+.app { display: flex; height: 100vh; height: 100dvh; }
+.sidebar { width: 256px; padding: 24px 28px; background: #fff; border-right: 1px solid var(--bd); flex-shrink: 0; overflow-y: auto; }
+.hamb { border: 0; background: none; padding: 0; display: flex; margin: 0 0 24px 12px; color: var(--txt); }
+.nv { display: flex; align-items: center; gap: 16px; height: 48px; padding: 8px 12px; font-size: 16px; line-height: 1.1; color: var(--txt); border-radius: 4px; user-select: none; }
+.nv .tx { flex: 1; }
+.nv.has-sub { color: var(--pri-t); font-weight: 600; }
+.nv-sub { display: block; height: 40px; line-height: 40px; padding-left: 52px; font-size: 16px; color: var(--txt); border-radius: 4px; }
+.nv-sub.active { background: var(--pri-bg); border-radius: 10px; }
+.nv-div { height: 24px; position: relative; }
+.nv-div::after { content: ""; position: absolute; left: -28px; right: -28px; top: 12px; height: 1px; background: var(--bd); }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topnav { height: 64px; background: #fff; border-bottom: 1px solid var(--bd); display: flex; align-items: center; gap: 20px; padding: 0 24px; flex-shrink: 0; }
+.topnav .brand { font-weight: 700; font-size: 18px; color: var(--pri); letter-spacing: .5px; }
+.topnav .acct { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; margin-left: 8px; }
+.spacer { flex: 1; }
+.ptabs { height: 64px; background: #fff; display: flex; align-items: flex-end; padding: 0; flex-shrink: 0; border-bottom: 1px solid var(--bd); }
+.ptab { background: none; border: 0; border-bottom: 4px solid transparent; padding: 0 40px 20px; font-size: 18px; line-height: 1.1; color: var(--txt); }
+.ptab:hover { color: var(--pri); }
+.ptab.on { color: var(--pri); border-bottom-color: var(--pri); }
+
+.content { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 20px 24px 0; }
+.phead { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 16px; flex-shrink: 0; }
+.phead .hint { font-size: 13px; }
+.work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); gap: 24px; }
+.col { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; align-content: start; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 20px 24px; }
+.chead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; min-height: 32px; }
+.chead h2 .cnt { font-size: 12px; font-weight: 500; background: #eef0f3; color: #666; border-radius: 99px; padding: 1px 8px; margin-left: 6px; vertical-align: 1px; }
+
+/* ===== 元件（對齊 kit） ===== */
+/* ===== Buttons — Portal 2.0 Style Guide ===== */
+.btn { --c: #58B6A8; --cd: #279684; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 8px 22px; border: 1px solid transparent; border-radius: 4px; background: #F3F3F4; color: #53545C; font-size: 14px; font-weight: 600; letter-spacing: .5px; line-height: 1.1; white-space: nowrap; cursor: pointer; transition: background .15s, box-shadow .15s; }
+.btn.md { height: 56px; font-size: 16px; }
+.btn:focus-visible { outline: 0; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 30%, transparent); }
+/* Tertiary（預設）：取消 / 關閉 / 返回 */
+.btn:hover { background: #E4E6E9; }
+/* Secondary 綠：新增 / 編輯 / 帶入 */
+.btn.sec { background: var(--c); color: #fff; } .btn.sec:hover { background: var(--cd); }
+.btn.sec.outlined { background: #fff; border-color: var(--c); color: var(--c); } .btn.sec.outlined:hover { background: #E1F2F0; }
+.btn.sec.text { background: transparent; color: var(--c); } .btn.sec.text:hover { background: #E1F2F0; }
+/* Primary 藍：查詢 / 確認 / 儲存 / 載入 */
+.btn.pri { --c: #5292D9; --cd: #3F7BC2; background: var(--c); color: #fff; } .btn.pri:hover { background: var(--cd); }
+/* Delete 紅：刪除 / 清空 */
+.btn.del { --c: #FF8A80; --cd: #F2685C; background: var(--c); color: #fff; } .btn.del:hover { background: var(--cd); }
+.btn:disabled, .btn.sec.outlined:disabled { background: #F3F3F4; border-color: transparent; color: #D3D4DD; cursor: not-allowed; }
+.btn.sec.outlined:disabled { background: #fff; border-color: #D3D4DD; }
+.btn.sec.text:disabled { background: transparent; }
+.ff { display: block; position: relative; }
+.ff > span { position: absolute; top: -9px; left: 10px; padding: 0 4px; background: #fff; font-size: 12px; line-height: 18px; color: var(--sub); z-index: 1; pointer-events: none; }
+.ff > input, .ff > select { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--bd); border-radius: 4px; background: #fff; font-size: 16px; }
+.ff > select { appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer; background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M6.5 9.5l5.5 5.5 5.5-5.5' fill='none' stroke='%238E8F98' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 8px center; }
+.ff > input.pk-dt { padding-right: 40px; cursor: pointer; }
+.ff-x { position: absolute; right: 10px; top: 10px; width: 20px; height: 20px; padding: 0; border: 0; background: none; color: var(--sub); display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+.ff-x:hover { color: var(--txt); background: var(--gray); }
+.sel-native { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.sel-btn { display: block; width: 100%; height: 40px; padding: 0 38px 0 12px; border: 1px solid var(--bd); border-radius: 4px; text-align: left; font-size: 16px; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M6.5 9.5l5.5 5.5 5.5-5.5' fill='none' stroke='%238E8F98' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 8px center; }
+.sel-btn:hover { border-color: #232323; }
+.sel-btn:focus-visible, .sel-btn[aria-expanded="true"] { outline: none; border-color: #86CBC1; box-shadow: inset 0 0 0 1px #86CBC1; }
+.ff:focus-within > span, .ff:has(.sel-btn[aria-expanded="true"]) > span { color: var(--pri); }
+.sel-menu { position: fixed; z-index: 1000; padding: 8px 0; background: #fff; border-radius: 4px; box-shadow: 0 4px 8px -2px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.05); max-height: 320px; overflow: auto; }
+.sel-opt { padding: 6px 16px; font-size: 16px; line-height: 1.5; color: var(--txt); white-space: nowrap; cursor: pointer; }
+.sel-opt:hover { background: #F3F3F4; } .sel-opt.on { background: var(--pri-bg); }
+.ff > input:hover, .ff > select:hover { border-color: #232323; }
+.ff > input:focus, .ff > select:focus { outline: none; border-color: #86CBC1; box-shadow: inset 0 0 0 1px #86CBC1; }
+.ff:focus-within > span { color: var(--pri); }
+.fl-l { display: block; font-size: 12px; color: var(--sub); margin-bottom: 6px; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 1px solid #cfd5de; border-radius: 99px; background: #fff; font-size: 14px; user-select: none; }
+.pick:hover { border-color: var(--pri); }
+.pick[aria-pressed="true"] { background: var(--pri-bg); border-color: var(--pri); color: var(--pri-t); font-weight: 600; }
+.pick.sm { padding: 3px 10px; font-size: 13px; }
+.chip { display: inline-flex; align-items: center; box-sizing: border-box; height: 24px; padding: 0 10px 1px; border: 1px solid currentColor; border-radius: 100px; background: transparent; color: var(--txt); font-size: 14px; line-height: 1; white-space: nowrap; }
+.chip.coupon { color: #5292D9; } .chip.redeem { color: #58B6A8; } .chip.manual { color: #53545C; } .chip.phase { color: var(--sub); }
+/* ===== Switch — Portal 2.0（58×38，track 34×14，knob 20） ===== */
+.sw { position: relative; flex-shrink: 0; width: 58px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; --k: #fff; --t: #232323; --to: .38; }
+.sw::before { content: ""; position: absolute; left: 12px; top: 12px; width: 34px; height: 14px; border-radius: 100px; background: var(--t); opacity: var(--to); transition: .15s; }
+.sw::after { content: ""; position: absolute; left: 9px; top: 9px; width: 20px; height: 20px; border-radius: 50%; background: var(--k); transition: .15s; box-shadow: 0 2px 1px -1px #0003, 0 1px 1px #00000024, 0 1px 3px #0000001f; }
+.sw[aria-checked="true"] { --k: #58B6A8; --t: #58B6A8; --to: .5; } .sw[aria-checked="true"]::after { left: 29px; }
+.sw:focus-visible { outline: 0; } .sw:focus-visible::after { outline: 0; box-shadow: 0 2px 1px -1px #0003, 0 1px 1px #00000024, 0 1px 3px #0000001f, 0 0 0 9px rgba(88,182,168,.25); }
+.sw:disabled { --k: #F3F3F4; --t: #D3D4DD; --to: .5; cursor: not-allowed; }
+.stepper { display: inline-flex; align-items: center; gap: 12px; padding: 4px; border: 1px solid var(--bd); border-radius: 8px; background: #fff; flex-shrink: 0; }
+.stepper button { border: 0; background: none; padding: 0; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; color: var(--txt); border-radius: 4px; }
+.stepper button:not(:disabled):hover { background: var(--gray); }
+.stepper button:disabled { color: #D3D4DD; cursor: not-allowed; }
+.stepper span { width: 20px; text-align: center; font-size: 16px; line-height: 1.5; }
+.link { border: 0; background: none; padding: 0 2px; color: var(--pri-t); font-size: 13px; font-weight: 600; }
+.link:hover { text-decoration: underline; }
+.seg { display: inline-flex; border: 1px solid var(--bd); border-radius: 4px; overflow: hidden; background: #fff; }
+.seg button { border: 0; height: 36px; padding: 0 16px; background: #fff; font-size: 14px; }
+.seg button + button { border-left: 1px solid var(--bd); }
+.seg button[aria-pressed="true"] { background: var(--pri); color: #fff; font-weight: 600; }
+.err { color: var(--err-t); background: var(--err-bg); padding: 8px 12px; border-radius: 4px; font-size: 13px; margin: 0; }
+.empty { padding: 28px 16px; text-align: center; color: var(--sub); display: grid; gap: 12px; justify-items: center; }
+.empty .big { font-size: 15px; color: var(--txt); }
+.dashed { width: 100%; padding: 20px 16px; border: 2px dashed #c3c9d2; background: transparent; border-radius: 10px; color: #6b7480; font-size: 15px; }
+.dashed:hover { border-color: var(--pri); color: var(--pri-t); background: var(--pri-bg); }
+
+/* ===== 訂單情境 / 購物車 ===== */
+.oload { display: grid; gap: 16px; padding: 16px; margin-bottom: 20px; background: #FAFBFC; border: 1px solid var(--line); border-radius: 8px; }
+.oload .g3 { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; } .oload .g3 .ff:last-child { grid-column: 1 / -1; }
+.cart { display: grid; gap: 8px; }
+.line { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px; background: var(--gray); border-radius: 8px; align-items: start; }
+.line .nm { font-weight: 600; } .line .opts { grid-column: 1 / -1; }
+.line .acts { display: flex; align-items: center; gap: 4px; grid-column: 1 / -1; justify-content: space-between; margin-top: 4px; }
+.opted { display: grid; gap: 10px; padding: 12px; background: #fff; border-radius: 6px; margin-top: 4px; }
+.og { display: grid; gap: 6px; padding-left: 10px; border-left: 2px solid var(--line); }
+.og b { font-size: 13px; }
+.cfoot { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; margin-top: 4px; border-top: 1px dashed var(--bd); font-size: 13px; }
+
+/* ===== 結果 ===== */
+.rhead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); font-weight: 400; margin-left: 8px; }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: var(--pri); }
+.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.total { padding: 12px 14px; background: var(--gray); border-radius: 8px; }
+.total span { display: block; font-size: 12px; color: var(--sub); }
+.total b { font-size: 22px; font-weight: 600; }
+.total.pay { background: var(--pri-bg); } .total.pay b { color: var(--pri-d); }
+.tabsm { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.tabsm button { border: 0; background: none; padding: 10px 16px; font-size: 15px; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tabsm button:hover { color: var(--pri); }
+.tabsm button[aria-selected="true"] { color: var(--pri); font-weight: 700; border-bottom-color: var(--pri); }
+.rtool { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.rtool .hint { margin-right: auto; }
+.rtool .btn { padding: 8px 12px; } .rtool .hint { flex: 1 1 160px; }
+.note { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; padding: 8px 12px; background: var(--warn-bg); color: #8a4b00; border-radius: 4px; margin-bottom: 8px; }
+.note.info { background: var(--pri-bg); color: var(--pri-t); }
+.rl { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.rr { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: start; padding: 14px 16px; background: #fff; }
+.rr + .rr { border-top: 1px solid var(--line); }
+.rr > div { min-width: 0; }
+.rr.ok { background: var(--ok-bg); }
+.rr.off .rn { color: var(--sub); }
+.rr .sw { margin: -8px -8px -8px -12px; }
+.rt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.rn { font-weight: 600; font-size: 15px; }
+.rs { font-size: 12px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.st { font-size: 13px; margin-top: 4px; }
+.st.ok { color: var(--ok-t); } .st.no { color: var(--err-t); }
+.st .used { color: var(--sub); font-size: 12px; display: block; }
+.xin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 10px; background: rgba(255,255,255,.7); border: 1px dashed var(--bd); border-radius: 6px; font-size: 13px; }
+.xin input[type=checkbox] { accent-color: var(--pri); width: 16px; height: 16px; }
+.rr.off .xin { display: none; }
+.ra { flex-shrink: 0; display: grid; gap: 6px; justify-items: end; align-content: start; text-align: right; }
+.ra .amt { font-size: 16px; font-weight: 700; color: var(--pri-d); }
+.ra .offt { font-size: 12px; color: var(--sub); }
+.scn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.hd { display: flex; align-items: center; color: var(--sub); gap: 2px; }
+.hd .grip { cursor: grab; padding: 0 4px; letter-spacing: -2px; }
+.hd button { border: 0; background: none; width: 24px; height: 24px; border-radius: 4px; font-size: 11px; color: var(--sub); }
+.hd button:not(:disabled):hover, .hd .grip:hover { background: var(--pri-bg); color: var(--pri-t); }
+.hd button:disabled { opacity: .25; cursor: default; }
+.hd .ord { min-width: 22px; text-align: center; font-weight: 600; color: var(--txt); font-size: 13px; }
+.rl.sorting .rr { grid-template-columns: auto 1fr; cursor: default; }
+.rr.dragging { opacity: .4; } .rr.over { box-shadow: inset 0 3px 0 var(--pri); }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 600; color: var(--sub); font-size: 12px; padding: 10px 12px; background: #fafbfc; }
+td { padding: 12px; border-top: 1px solid var(--line); vertical-align: top; }
+td.r, th.r { text-align: right; }
+tr:hover td { background: #fafbfc; }
+.applied { display: grid; gap: 2px; }
+.applied .okm { color: var(--ok); font-weight: 700; }
+.touched { font-size: 12px; color: var(--err-t); }
+.share { font-size: 12px; color: var(--sub); }
+.flash { animation: flash 1s ease-out; }
+/* ③ 看結果 */
+.pane[data-s="3"] { display: flex; flex-direction: column; gap: 8px; overflow: hidden; padding-top: 16px; }
+.pane[data-s="3"] .live.none { display: none; }
+.pane[data-s="3"] .live { margin: 0; font-size: 14px; gap: 4px; }
+.pane[data-s="3"] .live i { display: none; }
+#rbody, .rwrap, .rcont { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.rcont { gap: 12px; } .rwrap { min-height: 0; }
+.res-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
+.res-card { display: flex; flex-direction: column; gap: 5px; justify-content: center; padding: 12px 20px; background: var(--bg); border-radius: 15px; }
+.res-card span { font-size: 16px; line-height: 1.5; }
+.res-card b { font-size: 28px; font-weight: 600; letter-spacing: 1px; line-height: normal; }
+.res-card.hl { background: var(--pri-bg); } .res-card.hl b, .res-card.pay b { color: var(--pri); }
+.res-tabs { display: inline-flex; align-self: flex-start; padding: 4px; background: var(--gray); border-radius: 4px; }
+.res-tabs button { height: 40px; padding: 0 22px; border: 0; border-radius: 4px; background: transparent; color: var(--sub); font-size: 16px; letter-spacing: .5px; line-height: 1.1; }
+.res-tabs button[aria-selected="true"] { background: #fff; color: var(--txt); font-weight: 600; }
+.res-tbl { flex: 1; min-height: 0; overflow: auto; background: #fff; border: 1px solid var(--bd); border-radius: 10px; }
+.res-tbl table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 16px; color: var(--txt); }
+.res-tbl td { border-top: 0; }
+.res-tbl b { font-weight: 600; }
+.res-tbl th { color: var(--txt); font-size: 16px; position: sticky; top: 0; z-index: 1; padding: 8px 16px; background: var(--gray); box-shadow: inset 0 -1px 0 var(--bd); font-weight: 600; text-align: left; white-space: nowrap; }
+.res-tbl td { padding: 8px 16px; border-bottom: 1px solid var(--bd); vertical-align: middle; }
+.res-tbl th.r, .res-tbl td.r { text-align: right; }
+.res-tbl th:first-child, .res-tbl td:first-child, .res-tbl th:last-child, .res-tbl td:last-child { width: 400px; }
+.res-tbl table { min-width: 1024px; }
+.res-tbl tbody tr:last-child td { border-bottom: 0; }
+.res-tbl .opt { font-size: 14px; color: var(--sub); line-height: 1.5; }
+.res-tbl .applied { display: flex; flex-direction: column; gap: 4px; }
+.res-tbl .ap { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; line-height: 1.5; font-size: 16px; }
+.res-tbl .mk { color: #66BB6A; margin-right: -4px; }
+.res-tbl .ap .gr { color: var(--sub); }
+.res-tbl .ap.no { color: #FF8A80; }
+.res-lk { border: 0; background: none; padding: 0; color: var(--pri); font-size: 14px; font-weight: 600; letter-spacing: .5px; line-height: 1.1; cursor: pointer; }
+.res-rules { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--bd); border-radius: 8px; }
+.res-r { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; background: #fff; border-bottom: 1px solid var(--bd); }
+.res-r.ok { background: #EDF7ED; align-items: flex-start; }
+.res-ic { flex: none; } .res-ic.ok { color: #66BB6A; } .res-ic.no { color: #FF8A80; }
+.res-m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.res-t { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.res-n { font-size: 16px; line-height: 1.5; }
+.res-t .link { font-size: 14px; font-weight: 600; letter-spacing: .5px; line-height: 1.1; color: var(--pri); }
+.res-s { margin: 0; font-size: 14px; line-height: 1.5; color: var(--sub); } .res-s.no { color: #FF8A80; }
+.res-amt { flex: none; font-size: 16px; font-weight: 600; line-height: 1.5; }
+.app.m .pane[data-s="3"] { overflow: visible; }
+.app.m #rbody, .app.m .rwrap, .app.m .rcont { display: block; }
+.app.m .res-cards { grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.app.m .res-tbl, .app.m .res-rules { overflow: visible; margin-top: 12px; } .app.m .res-tbl { overflow-x: auto; }
+.app.m .res-tbl table { min-width: 680px; font-size: 14px; }
+.app.m .res-tbl th, .app.m .res-tbl td { padding: 8px 12px; font-size: 14px; }
+.app.m .res-tbl th:first-child, .app.m .res-tbl td:first-child { width: 28%; }
+.app.m .res-tbl th:last-child, .app.m .res-tbl td:last-child { width: 42%; }
+.app.m .res-tbl .opt { font-size: 12px; }
+.app.m .res-tbl .ap { font-size: 14px; }
+.app.m .res-card { padding: 10px 14px; } .app.m .res-card span { font-size: 14px; } .app.m .res-card b { font-size: 22px; }
+.app.m .res-tabs button { padding: 0 18px; font-size: 14px; }
+@keyframes flash { 0% { box-shadow: 0 0 0 3px rgba(88,182,168,.45); } 100% { box-shadow: var(--shadow); } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; } .sw, .sw::after { transition: none; } }
+
+
+.sbox { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+.sbox .s-ic { position: absolute; left: 12px; color: var(--sub); pointer-events: none; display: flex; }
+.s-x { position: absolute; right: 10px; top: 10px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--sub); display: flex; align-items: center; justify-content: center; }
+.s-x:hover { color: var(--txt); background: var(--gray); }
+.sbox .search { width: 100%; height: 40px; padding: 0 40px 0 44px; font-size: 16px; border: 1px solid var(--bd); border-radius: 4px; background: #fff; }
+.sbox .search::placeholder { color: var(--sub); }
+.sbox .search:hover { border-color: #232323; }
+.sbox .search:focus { outline: none; border-color: var(--pri); box-shadow: 0 0 0 3px rgba(88,182,168,.22); }
+
+
+
+/* 彈出層（同原型 .attr-pop.qp / .attr-pop.pk） */
+.attr-pop { position: fixed; z-index: 90; background: #fff; border-radius: 8px; box-shadow: 0 24px 48px -12px rgba(0,0,0,.25); color: var(--txt); overflow: hidden; }
+.qp-gt { font-size: 14px; font-weight: 600; margin-bottom: 2px; } .qp-gt .hint { font-weight: 400; margin-left: 6px; }
+.qp-sub { margin-left: 16px; padding-left: 8px; border-left: 2px solid var(--line); }
+.qp-attr { display: flex; align-items: center; padding-right: 8px; cursor: pointer; border-radius: 4px; }
+.qp-attr:hover { background: var(--gray); }
+.qp-ckw { padding: 9px; display: flex; flex-shrink: 0; }
+.qp-ck { position: relative; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+.qp-ck::after { content: ""; position: absolute; inset: 3px; border: 2px solid var(--sub); border-radius: 2px; box-sizing: border-box; }
+.qp-ck.rd::after { border-radius: 50%; }
+.qp-attr.on .qp-ck::after { background: var(--pri); border-color: var(--pri); }
+.qp-ck svg { position: relative; z-index: 1; }
+.qp-tx { flex: 1; min-width: 0; display: flex; justify-content: space-between; gap: 8px; font-size: 14px; line-height: 1.5; }
+.qp-tx small { font-size: 12px; color: var(--sub); }
+/* 日期 / 時間欄位與選擇器（同原型 pk-in / pk-head / pk-grid / pk-cols） */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ff > input.pk-in { cursor: pointer; background-repeat: no-repeat; background-position: right 12px center; background-size: 20px; padding-right: 40px; }
+.ff > input.pk-date { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238E8F98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='5' width='18' height='16' rx='2'/><path d='M3 10h18M8 3v4M16 3v4'/></svg>"); }
+.ff > input.pk-time { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238E8F98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg>"); }
+.attr-pop.pk { border-radius: 4px; box-shadow: 0 6px 54px 0 rgba(0,0,0,.18); width: 320px; }
+.attr-pop.pk-t { width: auto; max-width: 320px; }
+.pk-head { display: flex; align-items: center; padding: 16px 24px; }
+.pk-title { flex: 1; text-align: center; font-size: 16px; line-height: 1.5; }
+.cal-nav { border: 0; background: none; padding: 3px; border-radius: 100px; display: flex; }
+.cal-nav:hover { background: var(--gray); }
+.pk-wk { display: flex; justify-content: center; padding: 0 18px; }
+.pk-wk span { width: 38px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.pk-grid { display: grid; grid-template-columns: repeat(7, 38px); justify-content: center; row-gap: 2px; padding: 0 18px 12px; min-height: 238px; align-content: start; }
+.pk-c { width: 38px; height: 36px; border: 0; background: none; padding: 0; display: flex; align-items: center; justify-content: center; }
+.pk-c.blank { cursor: default; }
+.pk-d { width: 36px; height: 36px; border-radius: 100px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.pk-c:hover .pk-d:not(.sel) { background: var(--gray); }
+.pk-d.today:not(.sel) { border: 1px solid var(--pri); }
+.pk-d.sel { background: var(--pri); color: #fff; }
+.pk-cols { display: flex; align-items: flex-start; }
+.pk-col { display: flex; flex-direction: column; align-items: center; padding: 4px; height: 224px; overflow-y: auto; scrollbar-width: none; }
+.pk-col::-webkit-scrollbar { display: none; }
+.pk-tc { width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 4px; background: #fff; padding: 0; font-size: 14px; color: var(--txt); }
+.pk-tc:hover { background: var(--gray); } .pk-tc.on { background: var(--pri); color: #fff; }
+.attr-pop.pk-dt { width: auto; max-width: none; display: flex; align-items: flex-start; }
+.pk-dt .pk-cal { width: 320px; } .pk-dt .pk-tcol { border-left: 1px solid var(--bd); padding: 8px 4px; } .pk-dt .pk-col { height: 320px; }
+
+/* ===== 彈窗（同 kit .dlg） ===== */
+dialog { border: 0; padding: 0; border-radius: 4px; color: var(--txt); background: #fff; box-shadow: 0 24px 48px -12px rgba(0,0,0,.25); max-height: calc(100dvh - 32px); }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+dialog[open] { display: flex; flex-direction: column; }
+.dlg-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; min-height: 54px; border-bottom: 1px solid var(--bd); flex-shrink: 0; }
+.dlg-h h2 { font-size: 20px; line-height: 1.1; } .dlg-h h2 small { font-size: 16px; font-weight: 400; color: var(--sub); margin-left: 8px; }
+.dlg-x { border: 0; background: transparent; font-size: 18px; width: 32px; height: 32px; border-radius: 4px; color: var(--txt); }
+.dlg-x:hover { background: var(--gray); }
+.dlg-b { padding: 16px 24px; flex: 1; min-height: 0; overflow-y: auto; }
+.dlg-f { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--bd); flex-shrink: 0; }
+#dlg { width: min(600px, calc(100vw - 32px)); }
+.kv { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 8px 0; } .kv dt { color: var(--sub); } .kv dd { margin: 0; min-width: 0; }
+dl.dlg-b { margin: 0; }
+.dlg-b hr { border: 0; border-top: 1px solid var(--bd); margin: 8px 0; }
+.mname { font-size: 12px; color: var(--sub); font-weight: 600; } .mgrp + .mgrp { margin-top: 10px; } .mgrp ul { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+
+/* toast（同 kit：置頂、成功／錯誤配色） */
+.toast { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; min-width: 240px; max-width: calc(100vw - 32px); padding: 14px 16px; border-radius: 4px; z-index: 99; font-size: 14px; box-shadow: 0 12px 16px -4px rgba(0,0,0,.1), 0 4px 6px -2px rgba(0,0,0,.05); }
+.toast.success { background: var(--ok-bg); color: var(--ok-t); } .toast.error { background: var(--err-bg); color: var(--err-t); }
+
+/* ===== 手機版（寬度 ≤ 820px，或在「手機版」預覽） ===== */
+.app.m .sidebar, .app.m .topnav .acct, .app.m .ptabs { display: none; }
+.app.m .topnav { height: 52px; padding: 0 16px; }
+.app.m .content { overflow-y: auto; padding: 12px 12px 0; display: block; }
+.app.m .work { display: block; }
+.app.m .col { overflow: visible; padding-bottom: 24px; }
+.app.m .card { padding: 16px; }
+.app.m .phead .hint { display: none; }
+.app.m .rr { grid-template-columns: auto 1fr; } .app.m .ra { grid-column: 2; justify-items: start; text-align: left; grid-auto-flow: column; align-items: center; justify-content: start; gap: 8px; }
+.app.m .rl.sorting .rr { grid-template-columns: auto 1fr; }
+.app.m .rs { white-space: normal; }
+.app.m .oload .g3 { grid-template-columns: 1fr; }
+.app.m .totals { grid-template-columns: 1fr 1fr; }
+.app.m .tbl table { font-size: 12px; } .app.m td, .app.m th { padding: 8px; }
+.app.m .ff > input, .app.m .ff > select { font-size: 16px; }
+body.m-on .dlg-h, body.m-on .dlg-b, body.m-on .dlg-f { padding-left: 16px; padding-right: 16px; }
+body.m-on .kv { grid-template-columns: 90px 1fr; }
+/* 手機預覽框 */
+body.frame-on { background: #e9edf0; }
+.app.frame { width: 400px; height: min(820px, calc(100dvh - 24px)); margin: 12px auto; border: 1px solid var(--bd); border-radius: 28px; overflow: hidden; background: var(--bg); box-shadow: 0 8px 40px rgba(0,0,0,.12); }
+@media (max-width: 1100px) and (min-width: 821px) { .work { grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 16px; } .sidebar { width: 208px; padding: 24px 16px; } }
+
+/* ===== v4：三步驟精靈 ① 選規則 → ② 模擬點餐 → ③ 看結果 ===== */
+.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); cursor: pointer; }
+.chk input { accent-color: var(--err); width: 16px; height: 16px; margin: 0; }
+.btn.sm { height: 32px; padding: 4px 12px; font-size: 13px; }
+.stepn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--pri); color: #fff; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+.ico { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; font-size: 13px; font-weight: 700; margin-top: 1px; }
+.ico.ok { background: var(--ok); color: #fff; } .ico.no { background: var(--err-bg); color: var(--err); }
+.rr.no { background: #fff; }
+.nv .chev { display: flex; color: var(--txt); }
+.tools { display: flex; align-items: center; gap: 24px; color: var(--txt); margin-right: 8px; }
+.pfoot { height: 40px; display: flex; align-items: center; padding: 0 24px; background: #fff; font-size: 14px; color: var(--sub); flex-shrink: 0; }
+.content { padding: 24px; }
+.phead { margin-bottom: 12px; }
+
+/* 精靈外框：步驟列 / 左右兩欄 / 底部按鈕 */
+.wiz { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; border-radius: 15px; box-shadow: var(--shadow); overflow: hidden; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); padding: 16px 24px; border-bottom: 1px solid var(--bd); flex-shrink: 0; }
+.stp { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: none; font-size: 16px; text-align: left; color: var(--txt); }
+.stp:hover { background: var(--gray); }
+.stp i { width: 24px; height: 24px; border-radius: 50%; background: #D4D4D4; color: #fff; font-style: normal; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.stp[aria-current="step"] { background: var(--pri-bg); font-weight: 600; } .stp[aria-current="step"] i { background: var(--pri); }
+.wbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 388px; }
+.wiz[data-step="3"] .wbody { grid-template-columns: minmax(0, 1fr); }
+.pane { min-height: 0; overflow-y: auto; padding: 24px; }
+.pane[data-s="2"] { display: flex; flex-direction: column;  overflow: hidden; }
+.app.m .pane[data-s="2"] { overflow: visible; }
+.app.m .split { min-height: 300px; }
+.runBtn { position: relative; }
+.runBtn.dot::after { content: ""; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: #FF8A80; border: 2px solid #fff; }
+.pane.cartp { border-left: 1px solid var(--bd); padding: 24px 24px 0; display: flex; flex-direction: column; gap: 12px; }
+.pane.cartp > * { flex-shrink: 0; }
+.wfoot { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--bd); flex-shrink: 0; }
+.phd { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.phd h2 { font-size: 18px; }
+.psub { margin: 0 0 24px; font-size: 14px; color: var(--txt); }
+.phd + .psub { margin: 4px 0 16px; }
+.ctl { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.ctl .ff { flex: 1 1 0; min-width: 140px; }
+.ctl .sbox { flex: 1 1 0; min-width: 140px; }
+.swrow { display: inline-flex; align-items: center; gap: 0; flex-shrink: 0; font-size: 16px; white-space: nowrap; }
+.chk2 { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; cursor: pointer; white-space: nowrap; }
+.chk2 input, .cbw input { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin: 0; border: 2px solid var(--sub); border-radius: 3px; background: #fff center / 14px no-repeat; cursor: pointer; flex-shrink: 0; }
+.chk2 input:hover, .cbw input:hover { border-color: var(--txt); }
+.chk2 input:checked, .cbw input:checked, .cbw input:indeterminate { background-color: var(--pri); border-color: var(--pri); }
+.chk2 input:checked, .cbw input:checked { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7.5l2.8 2.8L11 4.5'/></svg>"); }
+.cbw input:indeterminate { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'><path d='M3 7h8'/></svg>"); }
+.cbw { display: flex; padding: 2px; flex-shrink: 0; }
+
+/* ① 規則表 */
+.rtbl { border: 1px solid var(--bd); border-radius: 8px; overflow-y: auto; flex: 1 1 0; min-height: 0; }
+.stk .ctl { margin-bottom: 12px; }
+.rtbl .rth { position: sticky; top: 0; z-index: 4; }
+.pane[data-s="1"] { overflow: hidden; }
+#ruleHost { min-height: 0; }
+.app.m .pane[data-s="1"] { overflow: visible; }
+.app.m .rtbl { overflow: visible; flex: none; }
+.app.m #ruleHost { flex: none; }
+.app.m .rtbl .rth { position: static; }
+.rth { display: flex; align-items: center; gap: 12px; height: 50px; padding: 0 16px; background: var(--gray); font-size: 16px; font-weight: 600; }
+.rth .cnt { font-weight: 400; color: var(--sub); }
+.rth { padding: 0 8px 0 8px; gap: 4px; }
+.rth-r { margin-left: auto; display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.rth { gap: 12px; padding: 4px 8px 4px 16px; white-space: nowrap; }
+.rth .cnt { line-height: 1.1; margin-left: -4px; }
+.rth .adj { color: var(--sub); line-height: 1.5; }
+.rth .rst svg { flex: none; }
+.rth .rst { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; color: var(--sec); font: inherit; cursor: pointer; }
+.rrow { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 16px; background: #fff; border-top: 1px solid var(--bd); }
+.rrow.sel { background: var(--pri-bg); }
+.rrow .rmain { flex: 1; min-width: 0; }
+.rrow .rn { font-weight: 400; font-size: 16px; }
+.rrow .rs { white-space: normal; margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--sub); }
+.rrow .rn { line-height: 1.5; }
+.rrow .link { font-size: 14px; font-weight: 600; letter-spacing: .5px; line-height: 1.1; color: var(--pri); }
+.rrow .hd { flex-shrink: 0; gap: 4px; }
+.rrow .hd button { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; color: var(--sub); }
+.rrow .hd .grip { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; letter-spacing: 0; color: var(--sub); }
+.rrow .hd button:disabled { opacity: 1; color: #D3D4DD; }
+.rrow.dragging { opacity: .4; } .rrow.over { box-shadow: inset 0 3px 0 var(--pri); }
+.rnone { padding: 28px 16px; text-align: center; color: var(--sub); border-top: 1px solid var(--line); }
+
+/* ② 模擬點餐 */
+.stack { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.stack > .ctl { margin-bottom: 0; flex: none; }
+.stack > .sbox { flex: none; }
+.split { flex: 1; min-height: 0; display: grid; grid-template-columns: 225px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); border: 1px solid var(--bd); border-radius: 8px; overflow: hidden; }
+.catcol { padding: 12px; border-right: 1px solid var(--bd); display: flex; flex-direction: column; align-content: start; overflow-y: auto; }
+.catb { display: flex; align-items: center; width: 100%; height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: none; font-size: 16px; text-align: left; flex-shrink: 0; }
+.catb:hover { background: var(--gray); } .catb.on { background: var(--pri-bg); }
+.itcol { min-height: 0; overflow-y: auto; }
+.ith { display: flex; align-items: center; gap: 8px; padding: 12px; background: var(--gray); border-bottom: 1px solid var(--bd); font-size: 16px; font-weight: 600; }
+.itr { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--bd); }
+.itr .inm { flex: 1; min-width: 0; font-size: 16px; line-height: 1.5; }
+.itr .sku { font-size: 14px; color: var(--sub); }
+.itr .pr { font-size: 16px; }
+
+/* 右欄：購物車 */
+.cartp .chead { margin-bottom: 0; min-height: 27px; }
+.cartp .chead h2 { font-size: 18px; line-height: 1.1; }
+.cc { font-weight: 400; color: var(--sub); }
+.tlink { border: 0; background: none; padding: 0; font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--sec); }
+.tlink.del { color: #FF8A80; }
+.tlink:hover { text-decoration: underline; }
+.cart.is-empty { flex: 1 1 0; min-height: 120px; display: flex; align-items: center; justify-content: center; }
+.cart .empty, .cond .empty { padding: 0; color: var(--sub); font-size: 16px; }
+.citem { display: flex; gap: 12px; align-items: flex-start; padding: 8px 12px; background: var(--bg); border-radius: 8px; }
+.ci-main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.ci-main p { margin: 0; }
+.ci-name { font-size: 16px; }
+.ci-desc { font-size: 14px; color: var(--sub); }
+.ci-side { align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.ci-top { display: flex; align-items: center; gap: 12px; }
+.ci-pr { font-size: 16px; min-width: 44px; text-align: right; white-space: nowrap; }
+
+/* 手動兌換優惠 */
+.cond { display: grid; gap: 8px; padding: 12px 0 24px; border-top: 1px solid var(--bd); }
+.cond h2 { font-size: 18px; line-height: 1.1; margin-bottom: 4px; }
+.cond.is-empty { flex: 1 1 0; min-height: 140px; grid-template-rows: auto 1fr; }
+.cond .empty { align-self: center; }
+.crule { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; }
+.crule .rt { flex-wrap: nowrap; }
+.crule .rn { font-weight: 400; font-size: 16px; }
+
+/* 空狀態（查無結果／尚無資料） */
+.pane[data-s="1"] { display: flex; flex-direction: column; }
+#ruleHost { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.emptybox { flex: 1; min-height: 260px; display: flex; border: 1px solid var(--bd); border-radius: 8px; }
+.empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 8px 16px; background: var(--bg); border-radius: 10px; color: var(--sub); }
+.empty-state p { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.1; }
+.itcol > .empty-state { height: 100%; border-radius: 0; }
+.split.one { grid-template-columns: minmax(0, 1fr); }
+
+/* 選項彈窗 */
+#optDlg { width: min(440px, calc(100vw - 32px)); }
+#optDlg .dlg-b { padding: 16px 24px; }
+#optDlg .dlg-f { justify-content: flex-end; }
+#optDlg .dlg-f .btn { height: 40px; font-size: 14px; }
+.odg + .odg { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--bd); }
+.odg-t { display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 1.5; margin-bottom: 8px; }
+.odg-h { font-size: 12px; color: var(--sub); }
+.odg-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.odg-chip { box-sizing: border-box; padding: 7px 10px; border: 1px solid var(--bd); border-radius: 100px; background: #fff; color: var(--txt); font-size: 14px; line-height: 1.5; white-space: nowrap; cursor: pointer; user-select: none; }
+.odg-chip:hover { background: var(--gray); }
+.odg-chip.on { background: var(--pri-bg); border-color: var(--pri); color: var(--pri); }
+.odg-chip:focus-visible { outline: 2px solid #86CBC1; outline-offset: 1px; }
+#optBody { display: flex; flex-direction: column; gap: 12px; }
+.opt-price { font-size: 16px; font-weight: 600; }
+
+/* ③ 結果：計算中 / 過期 / 失敗 */
+.rwrap { position: relative; min-height: 140px; }
+.rwrap.busy > .rcont { opacity: .35; pointer-events: none; }
+.spin { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 20px; background: #fff; border: 1px solid var(--line); border-radius: 99px; box-shadow: 0 4px 16px rgba(0,0,0,.12); font-weight: 600; white-space: nowrap; }
+.spin i { width: 18px; height: 18px; border: 3px solid var(--pri-bg); border-top-color: var(--pri); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin i { animation: none; border-top-color: var(--pri-bg); background: var(--pri); } }
+.phd .live { margin-left: 4px; }
+.live.run { color: var(--pri-t); } .live.bad { color: var(--err); } .live.bad i { background: var(--err); } .live.stale { color: var(--warn); } .live.stale i { background: var(--warn); } .live.none i { background: var(--bd); }
+.errbox { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; }
+.errbox .btn { margin-left: auto; }
+body.frame-on #dlg { width: min(384px, calc(100vw - 16px)); }
+
+/* 手機：步驟縮小、左右欄上下排、底部按鈕固定 */
+.app.m .content { padding: 12px 12px 0; }
+.app.m .content { display: flex; flex-direction: column; }
+.app.m .wiz { overflow: visible; margin-bottom: 12px; flex: 1 0 auto; }
+.app.m .wbody { flex: 1 0 auto; }
+.app.m .wbody { display: block; }
+.app.m .pane { overflow: visible; padding: 16px; }
+.app.m .pane.cartp { border-left: 0; border-top: 8px solid var(--bg); }
+.app.m .steps { padding: 8px; }
+.app.m .stp { gap: 6px; padding: 0 6px; height: 44px; font-size: 14px; }
+.app.m .stp i { width: 20px; height: 20px; font-size: 12px; }
+.app.m .wfoot { position: sticky; bottom: 0; z-index: 5; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: #fff; box-shadow: 0 -2px 8px rgba(0,0,0,.08); }
+.app.m .wfoot .hint { display: none; }
+.app.m .split { grid-template-columns: 112px minmax(0, 1fr); }
+.app.m .catcol { padding: 8px 6px; } .app.m .catb { padding: 0 8px; font-size: 14px; } .app.m .catb small { font-size: 13px; }
+.app.m .itr { padding: 6px 10px; gap: 8px; } .app.m .itr .pr { display: none; }
+.app.m .rrow { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+.app.m .rrow .hd { margin-left: auto; }
+.app.m .ctl .ff { flex: 1 1 100%; }
+.app.m .pfoot { display: none; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" aria-label="主選單" id="side"></aside>
+  <div class="main">
+    <div class="topnav"><span class="brand">電小二</span><div class="spacer"></div><span class="tools" id="tools"></span><span class="acct">demo@cashier.tw <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
+    <div class="ptabs" role="tablist" aria-label="優惠促銷"><button class="ptab on" aria-current="page">規則試算</button></div>
+    <div class="content">
+      <div class="wiz" id="wiz" data-step="1">
+        <div class="steps" role="tablist" aria-label="步驟">
+          <button class="stp" data-go="1" aria-current="step"><i>1</i>選規則</button>
+          <button class="stp" data-go="2" aria-current="false"><i>2</i>模擬點餐</button>
+          <button class="stp" data-go="3" aria-current="false"><i>3</i>看結果</button>
+        </div>
+        <div class="wbody">
+
+          <section class="pane" data-s="1" aria-label="選規則">
+            <div class="stk" id="stk">
+            <p class="psub">選擇商店，系統會自動勾選該店套用的規則；也可以手動增減要測試的規則。</p>
+            <div class="ctl">
+              <label class="ff"><span>商店</span><select id="store"></select></label>
+              <div class="sbox"><span class="s-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><input id="ruleSearch" class="search" placeholder="搜尋規則名稱" autocomplete="off"><button class="s-x" data-sclear hidden aria-label="清除搜尋"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+              <div class="swrow"><span id="detailLbl">顯示細節</span><button class="sw" role="switch" aria-checked="false" aria-labelledby="detailLbl" id="showDetail" data-detailsw></button></div>
+            </div>
+            </div>
+            <div id="ruleHost"></div>
+          </section>
+
+          <section class="pane" data-s="2" aria-label="模擬點餐">
+            <p class="psub">設定下單條件，再加入品項建立一筆測試訂單。</p>
+            <button class="btn sec text" id="openOrder" aria-expanded="false" hidden>從訂單帶入</button>
+            <div class="oload" id="orderPanel" hidden>
+              <div class="g3">
+                <label class="ff"><span>商店</span><select id="orderStore"><option value="xinyi">信義店</option><option value="daan">大安店</option><option value="songshan">松山店</option></select></label>
+                <label class="ff"><span>訂單日期</span><input id="orderDate" readonly class="pk-in pk-date num" data-pkopen="1" data-kind="date" data-b="odate" value="2026-11-17"></label>
+                <label class="ff"><span>訂單編號</span><input id="orderNo" class="num" placeholder="示範：信義店 2026-11-17 的 0312" autocomplete="off"></label>
+              </div>
+              <p class="err" id="orderErr" hidden></p>
+              <div class="row"><button class="btn pri" id="fromOrder">載入</button><button class="btn" id="closeOrder">取消</button></div>
+            </div>
+            <div class="stack">
+              <div class="ctl">
+                <label class="ff"><span>菜單</span><select id="menu"></select></label>
+                <label class="ff"><span>服務類型</span><select id="serve"></select></label>
+                <div class="ff"><span>下單時間</span><input id="tdt" readonly class="pk-dt num" data-pkopen="1" data-kind="dt" data-b="sdt"><button class="ff-x" data-dtreset aria-label="還原為預設下單時間"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+              </div>
+              <div class="sbox"><span class="s-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><input id="itemSearch" class="search" placeholder="搜尋品項名稱或 SKU" autocomplete="off"><button class="s-x" data-sclear hidden aria-label="清除搜尋"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+              <div class="split"><div class="catcol" id="catCol"></div><div class="itcol" id="itemCol"></div></div>
+            </div>
+          </section>
+
+          <aside class="pane cartp" data-s="1 2" aria-labelledby="h-cart">
+            <div class="chead"><h2 id="h-cart">購物車 <span class="cc">(<span class="num" id="cartCnt">0</span>)</span></h2><button class="tlink del" id="clear">清空</button></div>
+            <div class="cart" id="cart"></div>
+            <div class="cond" id="cond"></div>
+          </aside>
+
+          <section class="pane" id="result" data-s="3" aria-label="看結果" hidden>
+            <span class="live none" id="live" aria-live="polite"><i></i><span id="liveTx">尚未試算</span></span>
+            <div id="rbody"></div>
+          </section>
+
+        </div>
+        <div class="wfoot">
+          <div class="spacer"></div>
+          <button class="btn" data-go="1" data-s="2" hidden>上一步</button>
+          <button class="btn" data-go="2" data-s="3" hidden>上一步</button>
+          <button class="btn" data-go="2" data-s="1">下一步</button>
+          <button class="btn pri runBtn" data-run data-s="1 2" hidden>試算</button>
+        </div>
+      </div>
+    </div>
+    <div class="pfoot">隱私權政策 ｜ © 電小二智慧點餐系統</div>
+  </div>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle"><div class="dlg-h"><h2 id="dlgTitle"></h2><button class="dlg-x" data-close="dlg" aria-label="關閉">✕</button></div><dl class="dlg-b" id="dlgBody"></dl><div class="dlg-f" style="justify-content:flex-end"><button class="btn" data-close="dlg">關閉</button></div></dialog>
+<dialog id="optDlg" aria-labelledby="optTitle"><div class="dlg-h"><h2 id="optTitle"></h2><button class="dlg-x" data-close="optDlg" aria-label="關閉">✕</button></div><div class="dlg-b" id="optBody"></div><div class="dlg-f"><div class="row"><button class="btn" data-close="optDlg">取消</button><button class="btn pri" data-optok>確認</button></div></div></dialog>
+<div id="popHost"></div>
+<div class="toast success" id="toast" role="status" hidden></div>
+
+<script>
+const STORES = { xinyi: "信義店", daan: "大安店", songshan: "松山店" };
+const SERVES = [["dine", "內用"], ["take", "外帶"], ["deli", "外送"], ["pick", "自取"]];
+const OPTS = {
+  /* 甜度 */ s0: "無糖", s1: "一分糖", s3: "三分糖", s5: "五分糖", s7: "七分糖", s10: "全糖",
+  /* 冰度 */ i0: "去冰", i1: "微冰", i2: "少冰", i3: "正常冰", ih: "熱",
+  /* 容量 */ z_m: "中杯", z_l: "大杯", z_xl: "超大杯",
+  /* 加料 */ o_pearl: "珍珠", o_white: "白玉珍珠", o_agar: "寒天", o_coco: "椰果", o_pudding: "布丁", o_cheese: "奶酪", o_zhi: "芝芝奶蓋", o_oat: "換燕麥奶",
+  /* 口味／淋醬 */ o_plain: "原味", o_choco: "巧克力", o_more: "多", o_less: "少",
+  /* 鬆餅配料 */ e_honey: "蜂蜜", e_butter: "奶油", e_cream: "鮮奶油", e_straw: "草莓", e_banana: "香蕉", e_ice: "冰淇淋", e_maple: "楓糖",
+  /* 麵條 */ n_spa: "直麵", n_pen: "筆管麵", n_fet: "寬扁麵",
+  /* 辣度 */ h1: "微辣", h2: "小辣", h3: "中辣", h4: "大辣",
+  /* 附餐飲料 */ d_bt: "紅茶", d_gt: "綠茶", d_qt: "青茶", d_ot: "烏龍茶", d_rt: "玄米茶", d_wm: "冬瓜茶", d_lt: "檸檬紅茶", d_hg: "蜂蜜綠茶", d_cola: "可樂", d_sp: "雪碧", d_oj: "柳橙汁", d_am: "美式咖啡",
+  /* 備註 */ r_nc: "不要餐具", r_ns: "不要吸管", r_nb: "不要袋子"
+};
+const GROUPS = {
+  /* 必選單選：自動預選第一個 */
+  g_sweet: { name: "甜度", multi: false, req: true, opts: [["s0", 0], ["s1", 0], ["s3", 0], ["s5", 0], ["s7", 0], ["s10", 0]], def: [] },
+  g_ice: { name: "冰度", multi: false, req: true, opts: [["i0", 0], ["i1", 0], ["i2", 0], ["i3", 0], ["ih", 0]], def: [] },
+  g_size: { name: "容量", multi: false, req: true, opts: [["z_m", 0], ["z_l", 10], ["z_xl", 20]], def: [] },
+  g_noodle: { name: "麵條", multi: false, req: true, opts: [["n_spa", 0], ["n_pen", 0], ["n_fet", 5]], def: [] },
+  g_flavor: { name: "口味", multi: false, req: true, opts: [["o_plain", 0], ["o_choco", 10]], def: [] },
+  g_sauce: { name: "淋醬", multi: false, req: true, opts: [["o_less", 0], ["o_more", 5]], def: [] },
+  /* 複選（有上限）：選項多 */
+  g_top: { name: "加料", multi: true, max: 3, opts: [["o_pearl", 10], ["o_white", 10], ["o_agar", 10], ["o_coco", 10], ["o_pudding", 15], ["o_cheese", 15], ["o_zhi", 20], ["o_oat", 20]], def: [] },
+  g_slush: { name: "冰沙加料", multi: true, max: 2, opts: [["o_pearl", 15], ["o_coco", 15]], def: [] },
+  g_extra: { name: "鬆餅配料", multi: true, max: 3, opts: [["e_honey", 0], ["e_butter", 0], ["e_cream", 10], ["e_straw", 15], ["e_banana", 15], ["e_ice", 25], ["e_maple", 0]], def: [] },
+  /* 非必選 */
+  g_spicy: { name: "辣度", multi: false, req: false, opts: [["h1", 0], ["h2", 0], ["h3", 0], ["h4", 0]], def: [] },
+  g_side: { name: "附餐飲料", multi: false, req: false, opts: [["d_bt", 0], ["d_gt", 0], ["d_qt", 0], ["d_ot", 0], ["d_rt", 0], ["d_wm", 0], ["d_lt", 10], ["d_hg", 10], ["d_cola", 10], ["d_sp", 10], ["d_oj", 15], ["d_am", 20]], def: [] },
+  g_note: { name: "備註", multi: true, max: 3, opts: [["r_nc", 0], ["r_ns", 0], ["r_nb", 0]], def: [] }
+};
+const OPT_SUB = { o_choco: ["g_sauce"] };
+/* 必選的單選群組：加進購物車時自動預選第一個選項 */
+Object.values(GROUPS).forEach(g => { if (g.req && !g.multi && !g.def.length) g.def = [g.opts[0][0]]; });
+const TEA = ["g_size", "g_sweet", "g_ice", "g_top", "g_note"], PURE = ["g_size", "g_sweet", "g_ice"], MEAL = ["g_spicy", "g_side", "g_note"];
+const ITEMS = {
+  i1: { name: "珍珠奶茶", price: 55, sku: "D001", groups: TEA }, i2: { name: "紅茶拿鐵", price: 50, sku: "D002", groups: TEA },
+  i3: { name: "珍珠鮮奶茶", price: 65, sku: "D003", groups: TEA }, i4: { name: "鮮奶綠", price: 60, sku: "D004", groups: TEA },
+  i5: { name: "紅茶", price: 30, sku: "D005", groups: PURE }, i6: { name: "青茶", price: 30, sku: "D006", groups: PURE },
+  i7: { name: "鬆餅", price: 80, sku: "S001", groups: ["g_flavor", "g_extra"] }, i8: { name: "巧克力蛋糕", price: 95, sku: "S002" },
+  i9: { name: "芒果冰沙", price: 75, sku: "D009", groups: ["g_size", "g_slush"] },
+  i10: { name: "豬牛雙拼并套餐", price: 100, sku: "114514", groups: ["g_spicy", "g_side", "g_note"] },
+  i11: { name: "義大利肉醬麵", price: 120, sku: "M002", groups: ["g_noodle", "g_spicy", "g_side", "g_note"] },
+  i12: { name: "炸雞套餐", price: 135, sku: "M003", groups: ["g_spicy", "g_side", "g_note"] },
+  d1: { name: "珍珠奶茶", price: 60, sku: "D001", groups: TEA }, d2: { name: "紅茶拿鐵", price: 55, sku: "D002", groups: TEA },
+  d3: { name: "珍珠鮮奶茶", price: 70, sku: "D003", groups: TEA }, d5: { name: "紅茶", price: 35, sku: "D005", groups: PURE },
+  d7: { name: "鬆餅", price: 85, sku: "S001", groups: ["g_flavor", "g_extra"] },
+  d10: { name: "豬牛雙拼并套餐", price: 110, sku: "114514", groups: ["g_spicy", "g_side", "g_note"] }
+};
+const MENUS = {
+  base: { name: "基本菜單", cats: [["c1", "奶茶", ["i1", "i2", "i3"]], ["c2", "鮮奶茶", ["i3", "i4"]], ["c3", "純茶", ["i5", "i6"]], ["c4", "甜點", ["i7", "i8"]], ["c5", "冰沙", ["i9"]], ["c6", "餐點", ["i10", "i11", "i12"]]] },
+  deli: { name: "外送菜單", cats: [["dc1", "奶茶", ["d1", "d2", "d3"]], ["dc2", "鮮奶茶", ["d3"]], ["dc3", "純茶", ["d5"]], ["dc4", "甜點", ["d7"]], ["dc5", "餐點", ["d10"]]] }
+};
+const CAT = {}; Object.values(MENUS).forEach(m => m.cats.forEach(([id, name, items]) => CAT[id] = { name, items }));
+const ALL_STORES = Object.keys(STORES), ALL_SERVE = SERVES.map(s => s[0]);
+
+const RULES = [
+  { id: "R1", name: "奶茶第二杯半價", type: "BUY_M_DISCOUNT_PERCENT", m: 2, percent: 50, onlyLast: true, cats: ["c1", "dc1"], scope: "奶茶分類", stores: ["xinyi", "daan"], serve: ["dine", "take", "pick"], mode: "DEFAULT" },
+  { id: "R2", name: "鮮奶茶兩杯折 20 元", type: "BUY_M_DISCOUNT", m: 2, rebate: 20, cats: ["c2", "dc2"], scope: "鮮奶茶分類", stores: ["xinyi", "songshan"], serve: ALL_SERVE, mode: "DEFAULT" },
+  { id: "R3", name: "下午茶甜點 85 折", type: "BUY_M_DISCOUNT_PERCENT", m: 1, percent: 15, onlyLast: false, cats: ["c4", "dc4"], scope: "甜點分類", stores: ["daan", "songshan"], serve: ALL_SERVE, mode: "DEFAULT", sched: { days: [1, 2, 3, 4, 5], from: "14:00", to: "17:00" } },
+  { id: "R4", name: "鮮奶綠買一送一", type: "BUY_M_GET_N_FREE", m: 1, n: 1, items: ["i4"], scope: "鮮奶綠", stores: ["xinyi"], serve: ALL_SERVE, mode: "COUPON", code: "GREEN11" },
+  { id: "R5", name: "30 點換紅茶", type: "REDEEM_ITEM", point: 30, items: ["i5", "d5"], scope: "紅茶", stores: ["daan"], serve: ALL_SERVE, mode: "REDEEM" },
+  { id: "R6", name: "滿 300 折 30", type: "TARGET_PRICE_DISCOUNT", target: 300, rebate: 30, stores: ["xinyi", "daan"], serve: ALL_SERVE, mode: "DEFAULT" },
+  { id: "R7", name: "外送全單 9 折", type: "DISCOUNT_PERCENT", percent: 10, stores: [], serve: ["deli"], mode: "DEFAULT" },
+  { id: "R9", name: "店長招待折 20 元", type: "DISCOUNT", rebate: 20, stores: ["daan", "songshan"], serve: ALL_SERVE, mode: "MANUAL" },
+  { id: "R10", name: "加料珍珠折 5 元", type: "BUY_M_DISCOUNT", m: 1, rebate: 5, attributeItems: [{ attrId: "g_top", item: "o_pearl" }], scope: "加料：珍珠", stores: ["xinyi", "songshan"], serve: ALL_SERVE, mode: "DEFAULT" },
+  { id: "R8", name: "消費集點", type: "PRICE_POINT", price: 50, point: 1, stores: ALL_STORES, serve: ALL_SERVE, mode: "DEFAULT" }
+];
+const RELEVANT = new Set(Object.keys(GROUPS));
+const shownGroups = item => (ITEMS[item].groups || []).filter(g => RELEVANT.has(g));
+const ITEM_TYPES = ["BUY_M_DISCOUNT_PERCENT", "BUY_M_DISCOUNT", "BUY_M_GET_N_FREE", "REDEEM_ITEM"];
+const GATES = { 1: ["適用商店", "適用商店"], 2: ["使用期間", "使用期間"], 3: ["顧客怎麼拿到", "顧客怎麼拿到"], 4: ["服務類型", "服務類型"], 5: ["品項範圍", "適用品項"], 6: ["門檻", "優惠內容"], 7: ["次數", "進階限制"], 8: ["被其他規則用掉", "調整順序"], 9: ["屬性品項限制", "適用品項"] };
+const ORDERS = {
+  "xinyi|2026-11-17|0312": { store: "xinyi", serve: "take", time: "2026-11-17T15:20", lines: [["i1", { g_top: ["o_pearl"] }, 1], ["i1", null, 1], ["i3", null, 1], ["i4", null, 1], ["i7", { g_flavor: ["o_choco"], "g_flavor/o_choco/g_sauce": ["o_more"] }, 1]] },
+  "daan|2026-11-16|0458": { store: "daan", serve: "deli", time: "2026-11-16T19:05", lines: [["d1", null, 2], ["d5", { g_top: ["o_coco"] }, 1], ["d7", null, 2]] }
+};
+
+const inScope = (r, itemId) => (r.items || []).includes(itemId) || (r.cats || []).some(c => CAT[c].items.includes(itemId));
+const catsOf = itemId => Object.entries(CAT).filter(([, c]) => c.items.includes(itemId)).map(([, c]) => c.name);
+const optPrice = (gid, oid) => GROUPS[gid].opts.find(o => o[0] === oid)[1];
+function defaultSel(item) {
+  const sel = {};
+  const add = (gid, path) => { sel[path] = [...GROUPS[gid].def]; GROUPS[gid].def.forEach(o => (OPT_SUB[o] || []).forEach(sg => add(sg, `${path}/${o}/${sg}`))); };
+  (ITEMS[item].groups || []).forEach(g => add(g, g));
+  return sel;
+}
+function subsOf(item, sel) {
+  const out = [];
+  const walk = (gid, path, depth) => (sel[path] || []).forEach(oid => {
+    out.push({ gid, oid, path, depth, price: optPrice(gid, oid) });
+    (OPT_SUB[oid] || []).forEach(sg => walk(sg, `${path}/${oid}/${sg}`, depth + 1));
+  });
+  (ITEMS[item].groups || []).forEach(g => walk(g, g, 0));
+  return out;
+}
+const selLabel = l => subsOf(l.item, l.attr).filter(x => RELEVANT.has(x.gid)).map(x => `${x.depth ? "› " : ""}${GROUPS[x.gid].name} ${OPTS[x.oid]}${x.price ? " +" + x.price : ""}`).join("、");
+const unitPrice = l => ITEMS[l.item].price + subsOf(l.item, l.attr).reduce((a, x) => a + x.price, 0);
+const fmt = n => "$" + Math.round(n).toLocaleString("en-US");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+function summary(r) {
+  const eff = {
+    BUY_M_DISCOUNT_PERCENT: r.onlyLast ? `買 ${r.m} 件，第 ${r.m} 件打 ${(100 - r.percent) / 10} 折` : `打 ${(100 - r.percent) / 10} 折`,
+    BUY_M_DISCOUNT: `每 ${r.m} 件折 ${r.rebate} 元`, BUY_M_GET_N_FREE: `買 ${r.m} 送 ${r.n}`,
+    REDEEM_ITEM: `${r.point} 點換 1 杯`, TARGET_PRICE_DISCOUNT: `消費滿 ${r.target} 元折 ${r.rebate} 元`,
+    DISCOUNT_PERCENT: `整單打 ${(100 - r.percent) / 10} 折`, DISCOUNT: `整單折 ${r.rebate} 元`, PRICE_POINT: `每消費 ${r.price} 元得 ${r.point} 點`
+  }[r.type];
+  const parts = [r.attributeItems ? `每份折 ${r.rebate} 元` : eff];
+  if (r.scope) parts.push("適用：" + r.scope);
+  if (r.serve.length < ALL_SERVE.length) parts.push(SERVES.filter(s => r.serve.includes(s[0])).map(s => s[1]).join("、"));
+  parts.push(r.stores.length ? r.stores.map(k => STORES[k]).join("、") : "未套用商店");
+  parts.push(r.sched ? `週一至五 ${r.sched.from}–${r.sched.to}` : ({ COUPON: "出示優惠券時套用", REDEEM: "顧客用點數兌換時套用" }[r.mode] || "永遠生效"));
+  return parts.join("｜");
+}
+
+function allocate(units, amount) {
+  const base = units.reduce((s, u) => s + u.net, 0); if (!base) return [];
+  let left = Math.round(amount);
+  return units.map((u, i) => { const a = i === units.length - 1 ? left : Math.round(amount * u.net / base); left -= a; return a; });
+}
+
+function simulate(s) {
+  const units = [];
+  s.cart.forEach(l => { for (let k = 0; k < l.qty; k++) units.push({ line: l.id, item: l.item, subs: subsOf(l.item, l.attr).map(x => ({ ...x, disc: [] })), price: unitPrice(l), net: unitPrice(l), used: null, disc: [] }); });
+  const original = units.reduce((a, u) => a + u.price, 0);
+  const d = new Date(s.time), day = d.getDay(), hm = s.time.slice(11, 16);
+  const results = []; let pointsUsed = 0, pointsGot = 0, orderOff = 0;
+  for (const r of (s.order || RULES.map(x => x.id)).map(id => RULES.find(x => x.id === id))) {
+    const res = { r, ok: false, leftover: {} };
+    if (!s.on.includes(r.id)) { res.off = true; results.push(res); continue; }
+    const fail = (g, why) => { res.gate = g; res.why = why; results.push(res); };
+    if (r.sched && !(r.sched.days.includes(day) && hm >= r.sched.from && hm < r.sched.to)) { fail(2, `只有週一到週五 ${r.sched.from}–${r.sched.to} 能用`); continue; }
+    if (r.mode === "COUPON" && !(s.coupons[r.id] > 0)) { fail(3, "顧客沒有這張優惠券"); continue; }
+    if (r.mode === "MANUAL" && !s.manual[r.id]) { fail(3, "店員沒有手動加"); continue; }
+    if (r.mode === "REDEEM" && !s.redeem) { fail(3, "顧客沒有選擇兌換"); continue; }
+    if (!r.serve.includes(s.serve)) { fail(4, `${SERVES.find(x => x[0] === s.serve)[1]}不能用`); continue; }
+
+    if (r.attributeItems) {
+      const want = r.attributeItems, label = want.map(w => `「${GROUPS[w.attrId].name}：${OPTS[w.item]}」`).join("、");
+      const hits = units.flatMap(u => u.subs.filter(x => want.some(w => w.attrId === x.gid && w.item === x.oid)).map(x => ({ u, x })));
+      if (!hits.length) {
+        const other = units.flatMap(u => u.subs).find(x => want.some(w => w.item === x.oid));
+        fail(5, other ? `選的是「${GROUPS[other.gid].name}」的${OPTS[other.oid]}，不是「${GROUPS[want[0].attrId].name}」的` : `購物車裡沒有加${label}`); continue;
+      }
+      let amt = 0;
+      hits.forEach(({ u, x }) => { const a = Math.min(r.rebate, x.price); x.disc.push({ id: r.id, amt: a }); u.net -= a; amt += a; });
+      res.ok = true; res.amt = amt; res.usedOn = hits.map(h => `${ITEMS[h.u.item].name}（${GROUPS[h.x.gid].name}：${OPTS[h.x.oid]}）`); res.effect = `折了 ${hits.length} 份`; results.push(res); continue;
+    }
+    if (ITEM_TYPES.includes(r.type)) {
+      const scope = units.filter(u => inScope(r, u.item));
+      if (!scope.length) { fail(5, `購物車裡沒有${r.scope.replace("分類", "")}`); continue; }
+      let avail = scope.filter(u => !u.used);
+      const usedBy = [...new Set(scope.filter(u => u.used).map(u => u.used))].map(id => `「${RULES.find(x => x.id === id).name}」`).join("、");
+      if (r.type === "REDEEM_ITEM") {
+        if (!avail.length) { fail(8, `這些品項已經用了${usedBy}，一個品項只能用一個優惠`); continue; }
+        const plain = avail.filter(u => !u.subs.some(x => x.price > 0));
+        if (!plain.length) { fail(9, "加料的品項不能兌換"); continue; }
+        const u = plain.sort((a, b) => a.price - b.price)[0];
+        u.disc.push({ id: r.id, amt: u.price, note: `用 ${r.point} 點兌換` }); u.net = 0; u.used = r.id; pointsUsed += r.point;
+        res.ok = true; res.amt = u.price; res.usedOn = [ITEMS[u.item].name]; res.effect = `換了 1 杯，用掉 ${r.point} 點`; results.push(res); continue;
+      }
+      const need = r.m + (r.n || 0);
+      if (avail.length < need) {
+        if (scope.length >= need) fail(8, `這些品項已經用了${usedBy}，一個品項只能用一個優惠`);
+        else fail(6, `還差 ${need - avail.length} 件`);
+        continue;
+      }
+      avail.sort((a, b) => b.price - a.price);
+      const fit = Math.floor(avail.length / need), groups = r.mode === "COUPON" ? Math.min(fit, s.coupons[r.id]) : fit; let amt = 0;
+      for (let g = 0; g < groups; g++) {
+        const grp = avail.slice(g * need, (g + 1) * need);
+        let targets, calc;
+        if (r.type === "BUY_M_DISCOUNT_PERCENT") { targets = r.onlyLast ? [grp[grp.length - 1]] : grp; calc = u => Math.round(u.price * r.percent / 100); }
+        if (r.type === "BUY_M_DISCOUNT") { targets = [grp[grp.length - 1]]; calc = u => Math.min(r.rebate, u.price); }
+        if (r.type === "BUY_M_GET_N_FREE") { targets = grp.slice(-r.n); calc = u => u.price; }
+        targets.forEach(u => { const a = calc(u); u.disc.push({ id: r.id, amt: a, note: r.mode === "COUPON" ? `第 ${g + 1} 張券` : "" }); u.net -= a; amt += a; });
+        grp.forEach(u => u.used = r.id);
+        res.usedOn = (res.usedOn || []).concat(grp.map(u => ITEMS[u.item].name));
+      }
+      avail.slice(groups * need).forEach(u => res.leftover[u.line] = (res.leftover[u.line] || 0) + 1);
+      res.ok = true; res.amt = amt; res.need = need; res.effect = r.mode === "COUPON" ? `用了 ${groups} 張券${fit > groups ? `，品項還夠再用 ${fit - groups} 張` : ""}${s.coupons[r.id] > groups ? `，${s.coupons[r.id] - groups} 張沒用到（品項不夠）` : ""}` : `折了 ${groups} 次`; results.push(res); continue;
+    }
+
+    const net = units.reduce((a, u) => a + u.net, 0) - orderOff;
+    if (r.type === "TARGET_PRICE_DISCOUNT") {
+      if (net < r.target) { fail(6, `還差 ${r.target - net} 元`); continue; }
+      orderOff += r.rebate;
+      res.ok = true; res.amt = r.rebate; res.effect = `已滿 ${r.target} 元`; results.push(res); continue;
+    }
+    if (r.type === "DISCOUNT_PERCENT") {
+      const a = Math.round(net * r.percent / 100); orderOff += a;
+      res.ok = true; res.amt = a; res.effect = "整筆打折"; results.push(res); continue;
+    }
+    if (r.type === "DISCOUNT") {
+      if (net <= 0) { fail(6, "已經沒有金額可以折"); continue; }
+      const a = Math.min(r.rebate, net); orderOff += a;
+      res.ok = true; res.amt = a; res.effect = `整筆折 ${a} 元`; results.push(res); continue;
+    }
+    if (r.type === "PRICE_POINT") {
+      if (net < r.price) { fail(6, `還差 ${r.price - net} 元才有點數`); continue; }
+      pointsGot = Math.floor(net / r.price) * r.point;
+      res.ok = true; res.amt = 0; res.effect = `得到 ${pointsGot} 點`; results.push(res); continue;
+    }
+  }
+  const pay = units.reduce((a, u) => a + u.net, 0) - orderOff;
+  return { units, results, original, pay, pointsUsed, pointsGot };
+}
+/* ===================== UI ===================== */
+const $ = id => document.getElementById(id);
+const DEF_TIME = "2026-11-18T15:00", WD = "日一二三四五六";
+const MODE_TAG = { COUPON: "顧客兌券", REDEEM: "顧客兌點", MANUAL: "店員手動" };
+const TAG_HELP = { COUPON: "手動規則：顧客出示優惠券才會用", REDEEM: "手動規則：顧客選擇用點數兌換才會用", MANUAL: "手動規則：店員在 POS 手動加才會用" };
+const tagHtml = r => (MODE_TAG[r.mode] ? `<span class="chip ${r.mode.toLowerCase()}" title="${TAG_HELP[r.mode]}">${MODE_TAG[r.mode]}</span>` : "")
+  + (r.stores.length ? "" : `<span class="chip phase" title="還沒有套用到任何商店">尚未上線</span>`);
+const SVG = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const NAV = [["M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", "營運總覽"], ["M6 3h12v18H6zM10 8h4M10 16h4", "裝置列表"], ["M4 20h16M6 16l4-5 3 3 5-7", "統計報表", null, 1], "-",
+  ["M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11", "菜單管理"], ["M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6", "發票管理", null, 1],
+  ["M3 12V4h8l10 10-8 8zM7.5 8.5h.01", "優惠促銷", ["規則設定", "規則試算"], 1], ["M4 9l1-5h14l1 5M4 9v11h16V9M4 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 4 0", "商店管理", null, 1], "-",
+  ["M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10", "庫存管理", null, 1], ["M3 4h3l2.5 11h9.5l2-8H7M9 20h.01M17 20h.01", "叫貨管理", null, 1], "-",
+  ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", "會員管理", null, 1], ["M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3", "權限管理", null, 1], ["M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01", "裝置管理", null, 1], ["M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6", "合約管理", null, 1]];
+const CHEV = up => `<span class="chev">${SVG(up ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6")}</span>`;
+$("side").innerHTML = `<button class="hamb" aria-label="收合側欄">${SVG("M4 6h16M4 12h16M4 18h16")}</button>` + NAV.map(n => n === "-" ? '<div class="nv-div"></div>' :
+  `<div class="nv">${SVG(n[0])}<span class="tx">${n[1]}</span>${n[3] ? CHEV(!!n[2]) : ""}</div>${(n[2] || []).map(c => `<div class="nv-sub${c === "規則試算" ? " active" : ""}">${c}</div>`).join("")}`).join("");
+$("tools").innerHTML = [SVG("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"), SVG("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"), SVG("M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4")].join("");
+
+
+let seq = 0;
+const line = (item, over = null, qty = 1) => ({ id: ++seq, item, attr: { ...defaultSel(item), ...(over || {}) }, qty });
+const liveFor = store => RULES.filter(r => store ? r.stores.includes(store) : r.stores.length).map(r => r.id);
+const initialCart = () => [];
+const S = { serve: "take", menu: "base", time: DEF_TIME, coupons: {}, manual: {}, redeem: false, order: RULES.map(r => r.id), on: liveFor(), cat: "all", term: "", rterm: "", detail: false, tab: "item", cart: initialCart() };
+let store = "live", ver = 0;
+const RUN = { state: "idle", res: null, cart: [], at: "", ver: -1 };   // state: idle | running | ok | fail
+const PRESETS = () => [["live", "所有商店", liveFor()], ...Object.entries(STORES).map(([k, n]) => [k, n + "的規則", liveFor(k)])];
+const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+const defOrder = () => RULES.map(r => r.id);
+const nCart = () => S.cart.reduce((a, l) => a + l.qty, 0);
+const sumCart = () => S.cart.reduce((a, l) => a + unitPrice(l) * l.qty, 0);
+const allItemIds = () => [...new Set(MENUS[S.menu].cats.flatMap(c => c[2]))];
+const attrKey = a => JSON.stringify(Object.keys(a).sort().map(k => [k, a[k]]));
+
+function toast(msg, kind = "success") { const t = $("toast"); t.textContent = msg; t.className = "toast " + kind; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 2800); }
+
+/* ---- 步驟 / 手機預覽 ---- */
+let step = 1;
+const isPhone = () => $("app").classList.contains("m");
+function setStep(n) {
+  step = n; $("wiz").dataset.step = n;
+  document.querySelectorAll(".stp").forEach(b => b.setAttribute("aria-current", +b.dataset.go === n ? "step" : "false"));
+  document.querySelectorAll("[data-s]").forEach(el => { el.hidden = !el.dataset.s.split(" ").includes(String(n)); });
+  document.querySelectorAll(".pane").forEach(p => p.scrollTop = 0);
+  if (isPhone()) document.querySelector(".content").scrollTop = 0;
+}
+const jump = s => setStep({ rule: 1, item: 2, cart: 2, result: 3 }[s] || +s);
+function setDevice(phone, preview) {
+  $("app").classList.toggle("m", phone); $("app").classList.toggle("frame", phone && preview);
+  document.body.classList.toggle("m-on", phone); document.body.classList.toggle("frame-on", phone && preview);
+  document.querySelectorAll("[data-device]").forEach(b => b.setAttribute("aria-pressed", (b.dataset.device === "phone") === phone));
+}
+
+/* ---- ② 情境：服務類型、時間、菜單、分類 ---- */
+function renderScenario() {
+  $("store").innerHTML = PRESETS().map(([k, n]) => `<option value="${k}"${k === store ? " selected" : ""}>${n}</option>`).join("");
+  $("serve").innerHTML = SERVES.map(([k, n]) => `<option value="${k}"${S.serve === k ? " selected" : ""}>${n}</option>`).join("");
+  $("menu").innerHTML = Object.entries(MENUS).map(([k, m]) => `<option value="${k}"${k === S.menu ? " selected" : ""}>${m.name}</option>`).join("");
+  const cats = MENUS[S.menu].cats; if (!cats.some(c => c[0] === S.cat)) S.cat = cats[0][0];
+  $("tdt").value = S.time.slice(0, 10) + " " + S.time.slice(11, 16);
+}
+const inCart = i => S.cart.filter(l => l.item === i).reduce((a, l) => a + l.qty, 0);
+function renderItems() {
+  const q = S.term.trim().toLowerCase(), m = MENUS[S.menu];
+  $("catCol").innerHTML = m.cats.map(([id, name]) => `<button class="catb${!q && S.cat === id ? " on" : ""}" data-cat="${id}">${name}</button>`).join("");
+  const cur = m.cats.find(c => c[0] === S.cat) || m.cats[0];
+  const pool = q ? allItemIds().filter(i => ITEMS[i].name.toLowerCase().includes(q) || ITEMS[i].sku.toLowerCase().includes(q)) : cur[2];
+  const rows = pool.map(i => { const n = inCart(i);
+    return `<div class="itr"><div class="inm"><div>${ITEMS[i].name}</div><div class="sku">${ITEMS[i].sku}</div></div><span class="pr num">${fmt(ITEMS[i].price)}</span>${stepper(n, `data-qa="${i}" data-d="-1" data-k="qa-${i}-m"`, `data-qa="${i}" data-d="1" data-k="qa-${i}-p"`, ITEMS[i].name)}</div>`; }).join("");
+  const none = !pool.length;
+  $("catCol").parentElement.classList.toggle("one", none); $("catCol").hidden = none;
+  $("itemCol").innerHTML = none ? emptyHtml(q ? "noresult" : "nodata", false) : `<div class="ith">${q ? "搜尋結果（整份" + m.name + "）" : cur[1]}</div>` + rows;
+}
+function addQty(item, n, over) {
+  const attr = { ...defaultSel(item), ...(over || {}) }, hit = S.cart.find(l => l.item === item && attrKey(l.attr) === attrKey(attr));
+  if (hit) hit.qty += n; else S.cart.push(line(item, over, n));
+}
+
+/* ---- ① 規則：勾選、標籤、試算順序、自動加品項 ---- */
+const AUTO_TYPES = ["BUY_M_DISCOUNT_PERCENT", "BUY_M_DISCOUNT", "BUY_M_GET_N_FREE", "TARGET_PRICE_DISCOUNT"];
+const canAuto = r => !!r.attributeItems || AUTO_TYPES.includes(r.type);
+const EMPTY_SVG = {
+  noresult: '<svg width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden="true"><rect x="36" y="38" width="88" height="68" rx="5" fill="#fff"/><path d="M36 43a5 5 0 0 1 5-5h78a5 5 0 0 1 5 5v9H36z" fill="#B9DED7"/><circle cx="46" cy="45" r="3" fill="#fff"/><circle cx="55" cy="45" r="3" fill="#fff"/><circle cx="64" cy="45" r="3" fill="#fff"/><circle cx="108" cy="96" r="21" fill="#F5F8F9" stroke="#BFE3DD" stroke-width="4"/><path d="M123 111l15 15" stroke="#BFE3DD" stroke-width="7" stroke-linecap="round"/><path d="M101 89l14 14M115 89l-14 14" stroke="#BFE3DD" stroke-width="4" stroke-linecap="round"/></svg>',
+  nodata: '<svg width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden="true"><path d="M80 24v11M63 29l4 10M97 29l-4 10" stroke="#B9DED7" stroke-width="3" stroke-linecap="round"/><path d="M58 52h44l10 40H48z" fill="#fff"/><path d="M42 92h28q3 12 10 12t10-12h28v26a4 4 0 0 1-4 4H46a4 4 0 0 1-4-4z" fill="#BFE3DD"/></svg>'
+};
+const emptyHtml = (k, box = true, txt = "") => { const h = `<div class="empty-state">${EMPTY_SVG[k]}<p>${txt || (k === "nodata" ? "尚無資料" : "查無結果")}</p></div>`; return box ? `<div class="emptybox">${h}</div>` : h; };
+const I = d => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const ruleVisible = r => { const q = S.rterm.trim().toLowerCase(); return !q || r.name.toLowerCase().includes(q) || (r.scope || "").toLowerCase().includes(q); };
+function renderRules() {
+  const preset = PRESETS().find(p => p[0] === store), custom = !sameSet(preset[2], S.on), reordered = S.order.join() !== defOrder().join(), q = S.rterm.trim();
+  const vis = S.order.filter(id => ruleVisible(RULES.find(x => x.id === id)));
+  const rows = vis.map(id => {
+    const i = S.order.indexOf(id), r = RULES.find(x => x.id === id), on = S.on.includes(id);
+    return `<div class="rrow${on ? " sel" : ""}"${q ? "" : ` data-drag="${id}" draggable="true"`}>
+      <label class="cbw" title="勾選＝這次試算要用"><input type="checkbox" data-k="on-${id}" data-on="${id}"${on ? " checked" : ""} aria-label="試算時使用「${r.name}」"></label>
+      <div class="rmain"><div class="rt"><span class="rn">${r.name}</span>${tagHtml(r)}<button class="link" data-detail="${id}" aria-haspopup="dialog">詳情</button></div>${S.detail ? `<div class="rs">${summary(r)}</div>` : ""}</div>
+      ${canAuto(r) ? `<button class="btn sec outlined" data-auto="${id}" title="自動湊出剛好能套用這條規則的品項，加進購物車">自動加品項</button>` : ""}
+      <div class="hd" title="只影響試算順序，不會改規則設定">${q ? "" : `<button data-k="mv-${id}--" data-mv="${id}" data-d="-1" aria-label="${r.name} 往前（先算）"${i ? "" : " disabled"}>${I("M12 19V5M5 12l7-7 7 7")}</button><button data-k="mv-${id}-+" data-mv="${id}" data-d="1" aria-label="${r.name} 往後（後算）"${i < S.order.length - 1 ? "" : " disabled"}>${I("M12 5v14M5 12l7 7 7-7")}</button><span class="grip" title="拖拉調整順序" aria-hidden="true">${I("M4 7h16M4 12h16M4 17h16")}</span>`}</div></div>`;
+  }).join("");
+  const emptyBox = !RULES.length ? emptyHtml("nodata") : !vis.length ? emptyHtml("noresult") : "";
+  $("ruleHost").innerHTML = `
+    ${emptyBox || `<div class="rtbl" id="rlist"><div class="rth"><label class="cbw"><input type="checkbox" id="selAll" data-k="selall" aria-label="全選／全取消"></label><span>${q ? "符合的規則" : "所有規則"}</span><span class="cnt num">(${S.on.length}/${RULES.length})</span>${custom || reordered ? `<span class="rth-r"><span class="adj">${custom && reordered ? "已手動調整勾選與順序" : custom ? "已手動調整" : "已調整試算順序"}</span><button class="rst" data-resetall title="${custom ? "還原為「" + preset[1] + "」" : ""}${custom && reordered ? "，並" : ""}${reordered ? "還原預設順序" : ""}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>還原</button></span>` : ""}</div>${rows}</div>`}`;
+  const sa = $("selAll"), n = vis.filter(id => S.on.includes(id)).length; if (sa) { sa.checked = !!vis.length && n === vis.length; sa.indeterminate = n > 0 && n < vis.length; }
+}
+function autoAdd(id) {
+  const r = RULES.find(x => x.id === id), ids = allItemIds(), plainRule = x => x.mode === "DEFAULT" && ITEM_TYPES.includes(x.type);
+  let msg;
+  if (r.type === "TARGET_PRICE_DISCOUNT") {
+    const tea = ids.find(i => catsOf(i).includes("純茶") && !inScope(RULES.find(x => x.type === "REDEEM_ITEM"), i)) || ids.find(i => catsOf(i).includes("純茶"));
+    if (!tea) { toast(`${MENUS[S.menu].name}沒有適合湊金額的品項`, "error"); return; }
+    const p = ITEMS[tea].price, k = Math.ceil((r.target - sumCart()) / p);
+    if (k <= 0) { toast(`購物車已經超過 ${r.target} 元，不用再加`); return; }
+    addQty(tea, k); msg = `已加 ${k} 件「${ITEMS[tea].name}」湊到 ${r.target} 元`;
+  } else if (r.attributeItems) {
+    const w = r.attributeItems[0], it = ids.find(i => (ITEMS[i].groups || []).includes(w.attrId) && !RULES.some(x => plainRule(x) && inScope(x, i)));
+    if (!it) { toast(`${MENUS[S.menu].name}沒有可以選${GROUPS[w.attrId].name}的品項`, "error"); return; }
+    addQty(it, 1, { [w.attrId]: [w.item] }); msg = `已加 1 件「${ITEMS[it].name}」，${GROUPS[w.attrId].name}選${OPTS[w.item]}`;
+  } else {
+    const it = ids.find(i => inScope(r, i));
+    if (!it) { toast(`${MENUS[S.menu].name}沒有${r.scope}的品項`, "error"); return; }
+    const need = r.m + (r.n || 0), have = S.cart.filter(l => inScope(r, l.item)).reduce((a, l) => a + l.qty, 0), add = need - have;
+    if (r.mode === "COUPON") S.coupons[r.id] = Math.max(1, S.coupons[r.id] || 0);
+    if (add <= 0) { if (!S.on.includes(id)) S.on.push(id); update(); toast(`購物車裡已經有足夠的${r.scope.replace("分類", "")}`); return; }
+    addQty(it, add); msg = `已加 ${add} 件「${ITEMS[it].name}」`;
+  }
+  if (!S.on.includes(id)) S.on.push(id);
+  update(); toast(msg + "，可在右側購物車確認，再按「試算」");
+}
+
+/* ---- ③ 購物車（只列出影響價格或規則的選項；點「選項」開彈窗變更） ---- */
+const MINUS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
+const PLUS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>';
+const stepper = (n, minA, plusA, label = "", max = Infinity) => `<div class="stepper"><button ${minA} aria-label="${label} 減少一件"${n <= 0 ? " disabled" : ""}>${MINUS}</button><span class="num">${n}</span><button ${plusA} aria-label="${label} 增加一件"${n >= max ? " disabled" : ""}>${PLUS}</button></div>`;
+const optNames = l => subsOf(l.item, l.attr).filter(x => RELEVANT.has(x.gid)).map(x => OPTS[x.oid]).join("、");
+/* 改 l.attr；回傳錯誤訊息（超過上限）或 null */
+function toggleOpt(l, path, oid) {
+  const gid = path.split("/").pop(), g = GROUPS[gid], cur = l.attr[path] || [];
+  const dropSubs = o => Object.keys(l.attr).filter(k => k.startsWith(`${path}/${o}/`)).forEach(k => delete l.attr[k]);
+  const addSubs = o => (OPT_SUB[o] || []).forEach(sg => { l.attr[`${path}/${o}/${sg}`] = [...GROUPS[sg].def]; });
+  if (!g.multi) { if (cur[0] === oid) { if (g.req) return null; dropSubs(oid); l.attr[path] = []; return null; } cur.forEach(dropSubs); l.attr[path] = [oid]; addSubs(oid); }
+  else if (cur.includes(oid)) { l.attr[path] = cur.filter(x => x !== oid); dropSubs(oid); }
+  else { if (cur.length >= g.max) return `${g.name}最多選 ${g.max} 個`; l.attr[path] = [...cur, oid]; addSubs(oid); }
+  return null;
+}
+function renderCart() {
+  $("cartCnt").textContent = nCart(); $("clear").hidden = !S.cart.length; $("cart").classList.toggle("is-empty", !S.cart.length);
+  $("cart").innerHTML = S.cart.length ? S.cart.map(l => {
+    const it = ITEMS[l.item], up = unitPrice(l), nm = optNames(l);
+    return `<div class="citem"><div class="ci-main"><p class="ci-name">${it.name}</p>${nm ? `<p class="ci-desc">${nm}</p>` : ""}${shownGroups(l.item).length ? `<button class="tlink" data-optedit="${l.id}" aria-haspopup="dialog">選項</button>` : ""}</div>
+      <div class="ci-side"><div class="ci-top">${stepper(l.qty, `data-q="${l.id}" data-d="-1"`, `data-q="${l.id}" data-d="1"`, it.name)}<span class="ci-pr num">${fmt(up * l.qty)}</span></div><button class="tlink del" data-rm="${l.id}">移除</button></div></div>`;
+  }).join("") : `<div class="empty">尚無品項</div>`;
+}
+
+/* ---- 選項彈窗：先改草稿，按「確認」才寫回購物車 ---- */
+let OD = null;
+function optGroup(gid, path) {
+  const g = GROUPS[gid], picked = OD.attr[path] || [];
+  const hint = g.multi ? `最多可選 ${g.max}` : g.req ? "必選 1" : "可選 1";
+  return `<div class="odg"><div class="odg-t"><span>${g.name}</span><span class="odg-h">${hint}</span></div><div class="odg-chips">${g.opts.map(([oid, p]) => { const on = picked.includes(oid);
+    return `<div class="odg-chip${on ? " on" : ""}" role="${g.multi ? "checkbox" : "radio"}" aria-checked="${on}" tabindex="0" data-opt="${path}|${oid}">${OPTS[oid]}${p ? ` +${p}` : ""}</div>`; }).join("")}</div></div>`
+    + picked.flatMap(oid => (OPT_SUB[oid] || []).filter(sg => RELEVANT.has(sg)).map(sg => optGroup(sg, `${path}/${oid}/${sg}`))).join("");
+}
+function renderOptDlg() {
+  const body = $("optBody"), st = body.scrollTop;
+  body.innerHTML = (OD.err ? `<p class="err" role="alert">${OD.err}</p>` : "") + shownGroups(OD.item).map(g => optGroup(g, g)).join("");
+  body.scrollTop = st;
+}
+function openOpt(lid) {
+  const l = S.cart.find(x => x.id === lid); if (!l) return;
+  OD = { lid, item: l.item, attr: JSON.parse(JSON.stringify(l.attr)), err: "" };
+  $("optTitle").textContent = ITEMS[l.item].name; renderOptDlg(); $("optDlg").showModal();
+}
+function applyOpt() {
+  const l = S.cart.find(x => x.id === OD.lid); let merged = false;
+  if (l) {
+    l.attr = OD.attr;
+    const dup = S.cart.find(x => x !== l && x.item === l.item && attrKey(x.attr) === attrKey(l.attr));
+    if (dup) { dup.qty += l.qty; S.cart = S.cart.filter(x => x !== l); merged = true; }
+  }
+  OD = null; $("optDlg").close(); update();
+  if (merged) toast("選項與購物車內另一筆相同，已合併數量");
+}
+function condCtl(r) {
+  if (r.mode === "COUPON") { const on = (S.coupons[r.id] || 0) > 0; return `<button class="sw" role="switch" aria-checked="${on}" data-k="cp-${r.id}" data-cpsw="${r.id}" aria-label="顧客持有「${r.code}」優惠券" title="優惠券代碼：${r.code}"></button>`; }
+  const red = r.mode === "REDEEM", n = red ? +S.redeem : +!!S.manual[r.id], a = red ? `data-rdst="${r.id}"` : `data-mnst="${r.id}"`;
+  return stepper(n, `${a} data-d="-1" data-k="st-${r.id}-m"`, `${a} data-d="1" data-k="st-${r.id}-p"`, r.name, 1);
+}
+
+function renderCond() {
+  const rs = S.order.filter(id => S.on.includes(id)).map(id => RULES.find(r => r.id === id)).filter(r => MODE_TAG[r.mode]);
+  $("cond").innerHTML = rs.length ? `<h2>手動兌換優惠</h2>` + rs.map(r => `<div class="crule"><div class="rt"><span class="rn">${r.name}</span>${tagHtml(r)}</div>${condCtl(r)}</div>`).join("")
+    : `<h2>手動兌換優惠</h2><div class="empty">尚無優惠</div>`;
+  $("cond").classList.toggle("is-empty", !rs.length);
+}
+
+/* ---- 彈出層：屬性、日期、時間（樣式同原型） ---- */
+let POP = null;
+const pad2 = n => String(n).padStart(2, "0"), ymd = (y, m, d) => `${y}-${pad2(m + 1)}-${pad2(d)}`;
+const PB = {
+  sdate: { get: () => S.time.slice(0, 10), set: v => { S.time = v + S.time.slice(10); afterTime(); } },
+  stime: { get: () => S.time.slice(11, 16), set: v => { S.time = S.time.slice(0, 11) + v; afterTime(); } },
+  odate: { get: () => $("orderDate").value, set: v => { $("orderDate").value = v; } }
+};
+const afterTime = () => { renderScenario(); update(); };
+const CK = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5l2.8 2.8L11 4.5"/></svg>';
+function calHtml(ym, cur) {
+  const [y, m] = ym, first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), t = new Date(), ts = ymd(t.getFullYear(), t.getMonth(), t.getDate());
+  let cells = ""; for (let i = 0; i < first; i++) cells += '<span class="pk-c blank"></span>';
+  for (let d = 1; d <= days; d++) { const v = ymd(y, m, d); cells += `<button class="pk-c" data-prday="${v}" aria-label="${v}"><span class="pk-d ${v === cur ? "sel" : ""} ${v === ts ? "today" : ""}">${d}</span></button>`; }
+  const arrow = dir => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#53545C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${dir < 0 ? '<path d="M19 12H5M12 19l-7-7 7-7"/>' : '<path d="M5 12h14M12 5l7 7-7 7"/>'}</svg>`;
+  return `<div class="pk-cal"><div class="pk-head"><button class="cal-nav" data-prnav="-1" aria-label="上個月">${arrow(-1)}</button><span class="pk-title">${m + 1}月 ${y}</span><button class="cal-nav" data-prnav="1" aria-label="下個月">${arrow(1)}</button></div>
+    <div class="pk-wk">${["日","一","二","三","四","五","六"].map(x => `<span>${x}</span>`).join("")}</div><div class="pk-grid">${cells}</div></div>`;
+}
+function timeHtml() {
+  const HS = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], MS = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], near = Math.round(POP.min / 5) * 5 % 60;
+  const cell = (k, v, label, on) => `<button class="pk-tc ${on ? "on" : ""}" data-${k}="${v}">${label}</button>`;
+  return `<div class="pk-cols"><div class="pk-col">${cell("prap", "am", "上午", !POP.pm)}${cell("prap", "pm", "下午", POP.pm)}</div>
+    <div class="pk-col">${HS.map(n => cell("prh", n, pad2(n), n === POP.hour)).join("")}</div><div class="pk-col">${MS.map(n => cell("prm", n, pad2(n), n === near)).join("")}</div></div>`;
+}
+function popHtml() {
+  if (POP.type === "dt") return `<div class="attr-pop pk pk-dt">${calHtml(POP.ym, PB.sdate.get())}<div class="pk-tcol">${timeHtml()}</div></div>`;
+  if (POP.type === "date") return `<div class="attr-pop pk">${calHtml(POP.ym, PB[POP.b].get())}</div>`;
+  return `<div class="attr-pop pk pk-t">${timeHtml()}</div>`;
+}
+function anchorRect() {
+  const el = document.querySelector(`[data-b="${POP.b}"]`);
+  return el ? el.getBoundingClientRect() : null;
+}
+function renderPop() {
+  const host = $("popHost");
+  if (!POP) { host.innerHTML = ""; return; }
+  const r = anchorRect(); if (!r) { POP = null; host.innerHTML = ""; return; }
+  host.innerHTML = popHtml(); const el = host.firstElementChild; if (!el) return;
+  const gap = 8, m = 8, below = innerHeight - r.bottom - gap - m, above = r.top - gap - m;
+  el.style.maxHeight = "none"; const H = el.offsetHeight, W = el.offsetWidth; let top;
+  if (H <= below) top = r.bottom + gap; else if (H <= above) top = r.top - gap - H;
+  else if (below >= above) { top = r.bottom + gap; el.style.maxHeight = Math.max(160, below) + "px"; } else { el.style.maxHeight = Math.max(160, above) + "px"; top = r.top - gap - Math.min(H, above); }
+  el.style.left = Math.max(m, Math.min(r.left, innerWidth - W - m)) + "px"; el.style.top = top + "px";
+  el.querySelectorAll(".pk-col").forEach(c => { const on = c.querySelector(".on"); if (on) c.scrollTop = on.offsetTop - c.offsetTop - 4; });
+}
+function openDateTime(inp) {
+  const b = inp.dataset.b, same = POP && POP.b === b; if (same) { POP = null; renderPop(); return; }
+  if (inp.dataset.kind === "dt") { const [y, m] = S.time.slice(0, 10).split("-").map(Number), [H, M] = S.time.slice(11, 16).split(":").map(Number); POP = { type: "dt", b, ym: [y, m - 1], hour: H % 12 || 12, min: M, pm: H >= 12 }; }
+  else if (inp.dataset.kind === "date") { const [y, m] = PB[b].get().split("-").map(Number); POP = { type: "date", b, ym: [y, m - 1] }; }
+  else { const [H, M] = PB[b].get().split(":").map(Number); POP = { type: "time", b, hour: H % 12 || 12, min: M, pm: H >= 12 }; }
+  renderPop();
+}
+const dKey = () => POP.type === "dt" ? "sdate" : POP.b, tKey = () => POP.type === "dt" ? "stime" : POP.b;
+const applyTime = close => { PB[tKey()].set(`${pad2((POP.hour % 12) + (POP.pm ? 12 : 0))}:${pad2(POP.min)}`); if (close) POP = null; renderPop(); };
+function popClick(e) {
+  const t = e.target, d = k => t.closest(`[data-${k}]`)?.dataset[k];
+  const inp = t.closest("input[data-pkopen]"); if (inp) { openDateTime(inp); return true; }
+  if (!POP) return false;
+  let v;
+  if (t.closest("[data-popclose]")) { POP = null; renderPop(); return true; }
+  if ((v = d("prnav")) !== undefined) { let [y, m] = POP.ym; m += +v; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } POP.ym = [y, m]; renderPop(); return true; }
+  if ((v = d("prday"))) { PB[dKey()].set(v); if (POP.type !== "dt") POP = null; renderPop(); return true; }
+  if ((v = d("prh"))) { POP.hour = +v; applyTime(); return true; }
+  if ((v = d("prm"))) { POP.min = +v; applyTime(true); return true; }
+  if ((v = d("prap"))) { POP.pm = v === "pm"; applyTime(); return true; }
+  if (t.closest("#popHost")) return true;
+  POP = null; renderPop(); return false;      // 點外面：關閉
+}
+
+/* ---- 試算：計算中 / 更新時間 / 失敗 ---- */
+function runSim(delay = 650) {
+  if (RUN.state === "running") return;
+  const snap = JSON.parse(JSON.stringify(S)), v = ver;
+  RUN.state = "running"; drawResult();
+  const done = () => {
+    try {
+      RUN.res = simulate(snap); RUN.cart = snap.cart; RUN.ver = v; RUN.at = new Date().toTimeString().slice(0, 8); RUN.state = "ok";
+    } catch (err) { console.error(err); RUN.state = "fail"; }
+    drawResult();
+    if (RUN.state === "ok" && delay) { const c = $("result"); c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); }
+  };
+  delay ? setTimeout(done, delay) : done();
+}
+
+/* ---- 結果：看品項 / 看規則 ---- */
+const CHK = '<svg class="res-ic ok" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CRS = '<svg class="res-ic no" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const fixLink = (id, gate) => `<button class="res-lk" data-fix="${id}" data-gate="${gate || 0}">去修改</button>`;
+function itemsHtml(R) {
+  const shown = R.results.filter(x => !x.off);
+  if (!RUN.cart.length) return `<div class="empty"><div class="big">這次的購物車是空的</div></div>`;
+  const okLine = (name, amt, note) => `<div class="ap"><span class="mk">✓</span><span>${name}${amt ? ` −${fmt(amt)}` : ""}</span>${note ? `<span class="gr">${note}</span>` : ""}</div>`;
+  const noLine = (t, id, gate) => `<div class="ap no"><span>✕ ${t}</span>${fixLink(id, gate)}</div>`;
+  const lines = RUN.cart.map(l => {
+    const us = R.units.filter(u => u.line === l.id), orig = us.reduce((a, u) => a + u.price, 0), net = us.reduce((a, u) => a + u.net, 0), by = {};
+    us.forEach(u => u.disc.forEach(dd => { by[dd.id] = by[dd.id] || { amt: 0, notes: [] }; by[dd.id].amt += dd.amt; if (dd.note && !by[dd.id].notes.includes(dd.note)) by[dd.id].notes.push(dd.note); }));
+    const applied = Object.entries(by).map(([id, v]) => okLine(RULES.find(r => r.id === id).name, v.amt, v.notes.join("、")));
+    const subBy = {}; us.forEach(u => u.subs.forEach(x => x.disc.forEach(dd => { const k = `${x.gid}|${x.oid}|${dd.id}`; subBy[k] = (subBy[k] || 0) + dd.amt; })));
+    Object.entries(subBy).forEach(([k, a]) => { const [g, o, id] = k.split("|"); applied.push(okLine(RULES.find(r => r.id === id).name, a, `用在 ${GROUPS[g].name}：${OPTS[o]}`)); });
+    const lineOpts = subsOf(l.item, l.attr);
+    const attrTouched = shown.filter(x => x.r.attributeItems && !x.ok && lineOpts.some(o => x.r.attributeItems.some(w => w.item === o.oid))).map(x => noLine(`${x.r.name}：${x.why}`, x.r.id, x.gate));
+    const touched = shown.filter(x => ITEM_TYPES.includes(x.r.type) && !x.r.attributeItems && inScope(x.r, l.item)).flatMap(x => {
+      if (!x.ok) return [noLine(`${x.r.name}：${x.why}`, x.r.id, x.gate)];
+      if (x.leftover[l.id]) return [noLine(`${x.r.name}：${x.leftover[l.id]} 件還差 ${x.need - x.leftover[l.id]} 件才能再折`, x.r.id, 0)];
+      return [];
+    }).concat(attrTouched);
+    const lab = optNames(l), all = applied.concat(touched);
+    return `<tr><td><div class="nm">${ITEMS[l.item].name}</div>${lab ? `<div class="opt">${lab}</div>` : ""}</td><td class="r num">${l.qty}</td><td class="r num">${fmt(orig)}</td><td class="r num"><b>${fmt(net)}</b></td>
+      <td>${all.length ? `<div class="applied">${all.join("")}</div>` : "-"}</td></tr>`;
+  }).join("");
+  const orderLevel = shown.filter(x => !ITEM_TYPES.includes(x.r.type) && !x.r.attributeItems);
+  const orderRow = orderLevel.length ? `<tr><td><b>整筆訂單</b></td><td></td><td></td><td></td><td><div class="applied">${orderLevel.map(x => x.ok ? okLine(x.r.name, x.amt, x.amt ? "" : x.effect) : noLine(`${x.r.name}：${x.why}`, x.r.id, x.gate)).join("")}</div></td></tr>` : "";
+  return `<div class="res-tbl"><table><thead><tr><th>品項</th><th class="r">數量</th><th class="r">原價</th><th class="r">實付</th><th>套用的優惠規則</th></tr></thead><tbody>${lines}${orderRow}</tbody></table></div>`;
+}
+function rulesHtml(R) {
+  const shown = R.results.filter(x => !x.off), nOff = R.results.length - shown.length;
+  if (!shown.length) return `<div class="empty"><div class="big">這次一條規則都沒勾</div><button class="btn sec" data-jump="rule">去選規則</button></div>`;
+  const rows = shown.map(x => {
+    const r = x.r, used = x.usedOn ? Object.entries(x.usedOn.reduce((m, n) => (m[n] = (m[n] || 0) + 1, m), {})).map(([n, c]) => `${n} ×${c}`).join("、") : "";
+    const line = x.ok ? `<p class="res-s">${used ? "用在 " + used : x.effect}</p>` : `<p class="res-s no">沒用到：${x.why}</p>`;
+    return `<div class="res-r ${x.ok ? "ok" : "no"}">${x.ok ? CHK : CRS}
+      <div class="res-m"><div class="res-t"><span class="res-n">${r.name}</span>${tagHtml(r)}<button class="link" data-detail="${r.id}" aria-haspopup="dialog">詳情</button></div>${line}</div>
+      ${x.ok ? (x.amt ? `<span class="res-amt num">−${fmt(x.amt)}</span>` : "") : `<button class="btn sec outlined" data-fix="${r.id}" data-gate="${x.gate}">去修改</button>`}</div>`;
+  }).join("");
+  return `<div class="res-rules">${rows}</div>`;
+}
+function drawResult() {
+  const R = RUN.res, running = RUN.state === "running", stale = !!R && RUN.ver !== ver;
+  const live = $("live"), lt = $("liveTx");
+  live.className = "live " + (running ? "run" : RUN.state === "fail" ? "bad" : !R ? "none" : stale ? "stale" : "");
+  lt.textContent = running ? "計算中…" : RUN.state === "fail" ? "更新失敗" : !R ? "尚未試算" : `已更新 ${RUN.at}${stale ? "・設定已變更" : ""}`;
+  document.querySelectorAll(".runBtn").forEach(b => { b.disabled = running || !S.cart.length; b.textContent = running ? "計算中…" : "試算"; b.classList.toggle("dot", !!R && stale && !running); });
+  let head = "";
+  if (RUN.state === "fail") head = `<div class="err errbox" role="alert"><span>試算失敗，請稍後再試。${R ? `下面是 ${RUN.at} 的上一次結果。` : ""}</span><button class="btn sec sm" data-run>重試</button></div>`;
+  else if (stale && !running) head = `<div class="note">規則或購物車已變更，下面是 ${RUN.at} 的結果。 <button class="link" data-run>重新試算</button></div>`;
+  let body = "";
+  if (R) {
+    const disc = R.original - R.pay;
+    body = `<div class="res-cards"><div class="res-card"><span>原價</span><b class="num">${fmt(R.original)}</b></div><div class="res-card hl"><span>折扣</span><b class="num">−${fmt(disc)}</b></div>
+      <div class="res-card pay"><span>應付</span><b class="num">${fmt(R.pay)}</b></div><div class="res-card"><span>得到點數</span><b class="num">${R.pointsGot || 0}</b></div><div class="res-card"><span>用掉點數</span><b class="num">${R.pointsUsed || 0}</b></div></div>
+      <div class="res-tabs" role="tablist"><button role="tab" data-tab="item" aria-selected="${S.tab === "item"}">看品項</button><button role="tab" data-tab="rule" aria-selected="${S.tab === "rule"}">看規則</button></div>
+      ${S.tab === "item" ? itemsHtml(R) : rulesHtml(R)}`;
+  } else if (!running && RUN.state !== "fail") body = emptyHtml("nodata", true, "尚無試算結果");
+  $("rbody").innerHTML = `<div class="rwrap${running ? " busy" : ""}">${running ? '<div class="spin" role="status"><i></i>計算中…</div>' : ""}<div class="rcont">${head}${body}</div></div>`;
+}
+/* 一次重繪（輸入改動 → 結果標示為過期，按「試算」才更新）；保留焦點 */
+function update() {
+  ver++;
+  const k = document.activeElement?.dataset?.k;
+  renderRules(); renderItems(); renderCart(); renderCond(); drawResult();
+  if (k) document.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
+  syncSel();
+}
+
+const TYPE_NAME = { BUY_M_DISCOUNT_PERCENT: "買 M 件打折", BUY_M_DISCOUNT: "買 M 件折價", BUY_M_GET_N_FREE: "買 M 送 N", REDEEM_ITEM: "點數兌換品項", TARGET_PRICE_DISCOUNT: "滿額折價", DISCOUNT_PERCENT: "整單打折", DISCOUNT: "整單折價", PRICE_POINT: "消費集點" };
+const MODE_NAME = { DEFAULT: "自動執行", COUPON: "優惠券", REDEEM: "點數兌換", MANUAL: "手動執行" };
+const itemsByMenu = r => Object.values(MENUS).map(m => [m.name, [...new Set(m.cats.flatMap(c => c[2]))].filter(i => inScope(r, i))]).filter(x => x[1].length);
+function openDetail(id) {
+  const r = RULES.find(x => x.id === id), kv = (k, v) => v == null || v === false || v === "" ? "" : `<div class="kv"><dt>${k}</dt><dd>${v}</dd></div>`;
+  const menus = itemsByMenu(r);
+  const items = menus.length ? menus.map(([m, ids]) => `<div class="mgrp"><div class="mname">${m}</div><ul>${ids.map(i => `<li>${ITEMS[i].name} <span class="hint num">${ITEMS[i].sku}　${fmt(ITEMS[i].price)}</span></li>`).join("")}</ul></div>`).join("") : "";
+  $("dlgTitle").textContent = r.name;
+  $("dlgBody").innerHTML = [kv("類型", TYPE_NAME[r.type]), kv("模式", MODE_NAME[r.mode]), kv("優惠券代碼", r.code && `<span class="num">${r.code}</span>`),
+    kv("服務", SERVES.filter(s => r.serve.includes(s[0])).map(s => s[1]).join("、")), kv("購買數量", r.m), kv("贈送數量", r.n),
+    kv("只折第 M 件", r.onlyLast === undefined ? undefined : r.onlyLast ? "是" : "否"), kv("折扣", r.percent && `打 ${(100 - r.percent) / 10} 折`), kv("折價", r.rebate && `${r.rebate} 元`),
+    kv("門檻金額", r.target && `${r.target} 元`), kv("每消費金額", r.type === "PRICE_POINT" ? `${r.price} 元` : undefined), kv("點數", r.point),
+    kv("屬性品項", r.attributeItems && r.attributeItems.map(w => `${GROUPS[w.attrId].name}：${OPTS[w.item]}`).join("、")), kv("適用範圍", !r.attributeItems && r.scope), kv("品項", items), "<hr>",
+    kv("適用商店", r.stores.length ? r.stores.map(k => STORES[k]).join("、") : "未套用任何商店"), kv("使用期間", r.sched ? `週${r.sched.days.map(d => WD[d]).join("、")} ${r.sched.from}–${r.sched.to}` : "不限")].join("");
+  $("dlg").showModal();
+}
+
+
+/* ---- 事件 ---- */
+function setOrderPanel(open) { $("orderPanel").hidden = !open; $("openOrder").setAttribute("aria-expanded", open); if (open) $("orderNo").focus(); }
+let dragId = null;
+function switchMenu(want) {
+  if (want === S.menu) return;
+  S.menu = want; S.cat = "all";
+  if (S.cart.length) { S.cart = []; toast(`已切到${MENUS[want].name}，購物車已清空`); }
+}
+document.addEventListener("click", e => {
+  if (popClick(e)) return;
+  const orow = e.target.closest("[data-opt]");
+  if (orow && OD) { const [path, oid] = orow.dataset.opt.split("|"); OD.err = toggleOpt(OD, path, oid) || ""; renderOptDlg(); return; }
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.detail) openDetail(d.detail);
+  else if (d.close) $(d.close).close();
+  else if (d.run !== undefined) { runSim(); if (step < 3) setStep(3); }
+  else if (d.qa) {
+    if (+d.d > 0) addQty(d.qa, 1);
+    else { const ls = S.cart.filter(l => l.item === d.qa), l = ls[ls.length - 1]; if (l) { l.qty--; if (l.qty <= 0) S.cart = S.cart.filter(x => x !== l); } }
+    update();
+  }
+  else if (d.cat) { S.cat = d.cat; S.term = ""; $("itemSearch").value = ""; renderItems(); }
+  else if (d.q) { const l = S.cart.find(x => x.id === +d.q); l.qty += +d.d; if (l.qty <= 0) S.cart = S.cart.filter(x => x !== l); update(); }
+  else if (d.rm) { S.cart = S.cart.filter(x => x.id !== +d.rm); update(); }
+  else if (d.mv) { const i = S.order.indexOf(d.mv), j = i + +d.d; [S.order[i], S.order[j]] = [S.order[j], S.order[i]]; update(); }
+  else if (d.cpsw) { S.coupons[d.cpsw] = (S.coupons[d.cpsw] || 0) > 0 ? 0 : 1; update(); }
+  else if (d.mnst) { S.manual[d.mnst] = +d.d > 0; update(); }
+  else if (d.rdst) { S.redeem = +d.d > 0; update(); }
+  else if (d.detailsw !== undefined) { S.detail = !S.detail; b.setAttribute("aria-checked", S.detail); renderRules(); }
+  else if (d.optedit) openOpt(+d.optedit);
+  else if (d.sclear !== undefined) { const inp = b.parentElement.querySelector("input"); inp.value = ""; inp.dispatchEvent(new Event("input", { bubbles: true })); inp.focus(); }
+  else if (d.optok !== undefined) applyOpt();
+  else if (d.dtreset !== undefined) { S.time = DEF_TIME; renderScenario(); update(); }
+  else if (d.auto) autoAdd(d.auto);
+  else if (d.tab) { S.tab = d.tab; drawResult(); }
+  else if (d.resetall !== undefined) { S.on = [...PRESETS().find(p => p[0] === store)[2]]; S.order = defOrder(); update(); }
+  else if (d.fix) {
+    const r = RULES.find(x => x.id === d.fix), g = +d.gate;
+    if (g === 8) { jump("rule"); toast("到「① 選規則」調整試算順序，或取消勾選先用掉品項的規則"); }
+    else if (g === 3) { jump("cart"); toast("到「② 模擬點餐」右側購物車設定優惠券、點數兌換或店員手動"); }
+    else toast(g ? `正式版會開啟「${r.name}」的「${GATES[g][1]}」設定` : `正式版會開啟「${r.name}」的規則設定`);
+  }
+  else if (d.jump) jump(d.jump);
+  else if (d.go) setStep(+d.go);
+  else if (d.device) setDevice(d.device === "phone", true);
+});
+document.addEventListener("change", e => {
+  const t = e.target, d = t.dataset;
+  if (t.id === "selAll") { const vis = S.order.filter(id => ruleVisible(RULES.find(x => x.id === id))); S.on = t.checked ? [...new Set([...S.on, ...vis])] : S.on.filter(x => !vis.includes(x)); update(); }
+  else if (d.on) { S.on = t.checked ? [...S.on, d.on] : S.on.filter(x => x !== d.on); update(); }
+  else if (t.id === "store") { store = t.value; S.on = [...PRESETS().find(p => p[0] === store)[2]]; update(); }
+  else if (t.id === "serve") { S.serve = t.value; switchMenu(t.value === "deli" ? "deli" : "base"); renderScenario(); update(); }
+  else if (t.id === "menu") { switchMenu(t.value); renderScenario(); update(); }
+});
+const onSearch = e => { if (e.isComposing) return; const sx = e.target.parentElement?.querySelector(".s-x"); if (sx) sx.hidden = !e.target.value; if (e.target.id === "itemSearch") { S.term = e.target.value; renderItems(); } else if (e.target.id === "ruleSearch") { S.rterm = e.target.value; renderRules(); } };
+document.addEventListener("input", onSearch);
+document.addEventListener("compositionend", onSearch);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && POP) { POP = null; renderPop(); } if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-opt]")) { e.preventDefault(); e.target.click(); } });
+document.querySelectorAll("dialog").forEach(dl => dl.addEventListener("click", e => { if (e.target === dl) dl.close(); }));
+$("clear").onclick = () => { S.cart = []; update(); };
+$("openOrder").onclick = () => setOrderPanel($("orderPanel").hidden);
+$("closeOrder").onclick = () => setOrderPanel(false);
+$("fromOrder").onclick = () => {
+  const no = $("orderNo").value.replace(/[#\s]/g, ""), st = $("orderStore").value, dt = $("orderDate").value, o = ORDERS[`${st}|${dt}|${no}`], err = $("orderErr");
+  if (!o) { err.textContent = `${STORES[st]} ${dt} 找不到 #${no}（示範：信義店 2026-11-17 #0312、大安店 2026-11-16 #0458）`; err.hidden = false; return; }
+  err.hidden = true;
+  Object.assign(S, { serve: o.serve, time: o.time, menu: o.serve === "deli" ? "deli" : "base", on: liveFor(o.store), cat: "all", term: "" }); store = o.store; $("itemSearch").value = "";
+  S.cart = o.lines.map(([i, a, q]) => line(i, a, q));
+  renderScenario(); setOrderPanel(false); update();
+  toast(`已帶入訂單 #${no}：${STORES[o.store]}、${SERVES.find(s => s[0] === o.serve)[1]}、${o.time.replace("T", " ")}`);
+};
+/* 規則拖拉排序（桌機；手機請用 ▲▼） */
+const rh = $("ruleHost");
+rh.addEventListener("dragstart", e => { const row = e.target.closest("[data-drag]"); if (!row) return; dragId = row.dataset.drag; row.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; });
+rh.addEventListener("dragend", () => { dragId = null; rh.querySelectorAll(".rrow").forEach(r => r.classList.remove("dragging", "over")); });
+rh.addEventListener("dragover", e => { const row = e.target.closest("[data-drag]"); if (!row || !dragId) return; e.preventDefault(); rh.querySelectorAll(".rrow.over").forEach(r => r.classList.remove("over")); row.classList.add("over"); });
+rh.addEventListener("drop", e => { const row = e.target.closest("[data-drag]"); if (!row || !dragId || row.dataset.drag === dragId) return; e.preventDefault(); S.order.splice(S.order.indexOf(dragId), 1); S.order.splice(S.order.indexOf(row.dataset.drag), 0, dragId); update(); });
+
+const mq = matchMedia("(max-width: 820px)");
+setDevice(mq.matches, false);
+setStep(1);
+renderScenario(); update();
+document.addEventListener("scroll", e => { if (POP && !(e.target.closest && e.target.closest("#popHost"))) { POP = null; renderPop(); } }, true);
+addEventListener("resize", () => { if (POP) renderPop(); });
+mq.addEventListener("change", e => setDevice(e.matches, false));
+
+/* 自訂下拉選單（取代瀏覽器原生選單；原 <select> 保留在 DOM 裡，邏輯不變） */
+let SELM = null;
+function syncSel() {
+  document.querySelectorAll(".ff > select").forEach(sel => {
+    let b = sel.nextElementSibling;
+    if (!b || !b.classList.contains("sel-btn")) {
+      b = document.createElement("button"); b.type = "button"; b.className = "sel-btn"; b.setAttribute("aria-haspopup", "listbox");
+      sel.after(b); sel.classList.add("sel-native"); sel.tabIndex = -1; sel.setAttribute("aria-hidden", "true");
+      new MutationObserver(syncSel).observe(sel, { childList: true });
+    }
+    b.textContent = sel.selectedOptions[0]?.textContent || "";
+    b.disabled = sel.disabled;
+  });
+}
+function closeSelMenu() { SELM?.el.remove(); SELM?.btn.setAttribute("aria-expanded", "false"); SELM = null; }
+function openSelMenu(btn) {
+  const sel = btn.previousElementSibling; closeSelMenu();
+  const r = btn.getBoundingClientRect(), m = document.createElement("div");
+  m.className = "sel-menu"; m.setAttribute("role", "listbox");
+  m.innerHTML = [...sel.options].map((o, i) => `<div role="option" class="sel-opt${o.selected ? " on" : ""}" data-i="${i}" aria-selected="${o.selected}">${esc(o.textContent)}</div>`).join("");
+  m.style.cssText = `left:${r.left}px;min-width:${r.width}px;`;
+  document.body.appendChild(m);
+  const h = m.offsetHeight; m.style.top = (r.bottom + 4 + h > innerHeight && r.top - 4 - h > 0 ? r.top - 4 - h : r.bottom + 4) + "px";
+  btn.setAttribute("aria-expanded", "true"); SELM = { el: m, btn, sel };
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".sel-btn"), o = e.target.closest(".sel-opt");
+  if (o && SELM) { const { sel } = SELM; closeSelMenu(); sel.selectedIndex = +o.dataset.i; sel.dispatchEvent(new Event("change", { bubbles: true })); syncSel(); }
+  else if (b) { SELM?.btn === b ? closeSelMenu() : openSelMenu(b); }
+  else closeSelMenu();
+}, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSelMenu(); });
+addEventListener("resize", closeSelMenu);
+document.addEventListener("scroll", e => { if (SELM && !e.target.closest?.(".sel-menu")) closeSelMenu(); }, true);
+syncSel();
+</script>
+</body>
+</html>
