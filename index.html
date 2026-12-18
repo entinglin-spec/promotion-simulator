@@ -429,6 +429,7 @@ body.frame-on { background: #e9edf0; }
 .rrow { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 16px; background: #fff; border-top: 1px solid var(--bd); }
 .rth + .rrow { border-top: 0; }
 .rtbl .rth { border-bottom: 1px solid var(--bd); }
+.rgrp { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--gray); border-top: 1px solid var(--bd); color: var(--sub); font-size: 14px; } .rgrp b { font-size: 16px; font-weight: 600; color: var(--txt); } .rgrp + .rrow { border-top: 1px solid var(--bd); }
 .rrow.sel { background: var(--pri-bg); }
 .rrow .rmain { flex: 1; min-width: 0; }
 .rrow .rn { font-weight: 400; font-size: 16px; }
@@ -869,7 +870,11 @@ const RULES = [
   { id: "R7", name: "外送全單 9 折", type: "DISCOUNT_PERCENT", percent: 10, stores: [], serve: ["deli"], mode: "DEFAULT" },
   { id: "R9", name: "店長招待折 20 元", type: "DISCOUNT", rebate: 20, stores: ["daan", "songshan"], serve: ALL_SERVE, mode: "MANUAL" },
   { id: "R10", name: "加料珍珠折 5 元", type: "BUY_M_DISCOUNT", m: 1, rebate: 5, attributeItems: [{ attrId: "g_top", item: "o_pearl" }], scope: "加料：珍珠", stores: ["xinyi", "songshan"], serve: ALL_SERVE, mode: "DEFAULT" },
-  { id: "R8", name: "消費集點", type: "PRICE_POINT", price: 50, point: 1, stores: ALL_STORES, serve: ALL_SERVE, mode: "DEFAULT" }
+  { id: "R8", name: "消費集點", type: "PRICE_POINT", price: 50, point: 1, stores: ALL_STORES, serve: ALL_SERVE, mode: "DEFAULT" },
+  /* 置底規則：最後才計算（加收），不能移到其他規則上方 */
+  { id: "R11", name: "外送服務費", type: "SURCHARGE_PERCENT", percent: 10, stores: ALL_STORES, serve: ["deli"], mode: "DEFAULT", bottom: true },
+  { id: "R12", name: "內用服務費", type: "SURCHARGE_PERCENT", percent: 10, stores: ALL_STORES, serve: ["dine"], mode: "DEFAULT", bottom: true },
+  { id: "R13", name: "內用共鍋費", type: "SURCHARGE", fee: 100, stores: ALL_STORES, serve: ["dine"], mode: "DEFAULT", bottom: true }
 ];
 const RELEVANT = new Set(Object.keys(GROUPS));
 const shownGroups = item => (ITEMS[item].groups || []).filter(g => RELEVANT.has(g));
@@ -908,7 +913,8 @@ function summary(r) {
     BUY_M_DISCOUNT_PERCENT: r.onlyLast ? `買 ${r.m} 件，第 ${r.m} 件打 ${(100 - r.percent) / 10} 折` : `打 ${(100 - r.percent) / 10} 折`,
     BUY_M_DISCOUNT: `每 ${r.m} 件折 ${r.rebate} 元`, BUY_M_GET_N_FREE: `買 ${r.m} 送 ${r.n}`,
     REDEEM_ITEM: `${r.point} 點換 1 杯`, TARGET_PRICE_DISCOUNT: `消費滿 ${r.target} 元折 ${r.rebate} 元`,
-    DISCOUNT_PERCENT: `整單打 ${(100 - r.percent) / 10} 折`, DISCOUNT: `整單折 ${r.rebate} 元`, PRICE_POINT: `每消費 ${r.price} 元得 ${r.point} 點`
+    DISCOUNT_PERCENT: `整單打 ${(100 - r.percent) / 10} 折`, DISCOUNT: `整單折 ${r.rebate} 元`, PRICE_POINT: `每消費 ${r.price} 元得 ${r.point} 點`,
+    SURCHARGE_PERCENT: `加收 ${r.percent}%`, SURCHARGE: `加收 $${r.fee}`
   }[r.type];
   const parts = [r.attributeItems ? `每份折 ${r.rebate} 元` : eff];
   if (r.scope) parts.push("適用：" + r.scope);
@@ -929,7 +935,7 @@ function simulate(s) {
   s.cart.forEach(l => { for (let k = 0; k < l.qty; k++) units.push({ line: l.id, item: l.item, subs: subsOf(l.item, l.attr).map(x => ({ ...x, disc: [] })), price: unitPrice(l), net: unitPrice(l), used: null, disc: [] }); });
   const original = units.reduce((a, u) => a + u.price, 0);
   const d = new Date(s.time), day = d.getDay(), hm = s.time.slice(11, 16);
-  const results = []; let pointsUsed = 0, pointsGot = 0, orderOff = 0;
+  const results = []; let pointsUsed = 0, pointsGot = 0, orderOff = 0, fees = 0;
   for (const r of (s.order || RULES.map(x => x.id)).map(id => RULES.find(x => x.id === id))) {
     const res = { r, ok: false, leftover: {} };
     if (!s.on.includes(r.id)) { res.off = true; results.push(res); continue; }
@@ -1001,14 +1007,19 @@ function simulate(s) {
       const a = Math.min(r.rebate, net); orderOff += a;
       res.ok = true; res.amt = a; res.effect = `整筆折 ${a} 元`; results.push(res); continue;
     }
+    if (r.type === "SURCHARGE_PERCENT" || r.type === "SURCHARGE") {
+      if (net <= 0) { fail(6, "已經沒有金額可以加收"); continue; }
+      const f = r.type === "SURCHARGE" ? r.fee : Math.round(net * r.percent / 100); fees += f;
+      res.ok = true; res.amt = 0; res.fee = f; res.effect = `加收 ${fmt(f)}`; results.push(res); continue;
+    }
     if (r.type === "PRICE_POINT") {
       if (net < r.price) { fail(6, `還差 ${r.price - net} 元才有點數`); continue; }
       pointsGot = Math.floor(net / r.price) * r.point;
       res.ok = true; res.amt = 0; res.effect = `得到 ${pointsGot} 點`; results.push(res); continue;
     }
   }
-  const pay = units.reduce((a, u) => a + u.net, 0) - orderOff;
-  return { units, results, original, pay, pointsUsed, pointsGot };
+  const pay = units.reduce((a, u) => a + u.net, 0) - orderOff + fees;
+  return { units, results, original, pay, fees, pointsUsed, pointsGot };
 }
 /* ===================== UI ===================== */
 const $ = id => document.getElementById(id);
@@ -1034,10 +1045,10 @@ let seq = 0;
 const line = (item, over = null, qty = 1) => ({ id: ++seq, item, attr: { ...defaultSel(item), ...(over || {}) }, qty });
 const liveFor = store => RULES.filter(r => store ? r.stores.includes(store) : r.stores.length).map(r => r.id);
 const initialCart = () => [];
-const S = { serve: "take", menu: "base", time: nowStr(), customTime: false, coupons: {}, manual: {}, redeem: false, order: RULES.map(r => r.id), on: liveFor(), cat: "all", term: "", rterm: "", detail: false, tab: "item", cart: initialCart() };
-let store = "live", ver = 0;
+const S = { serve: "take", menu: "base", time: nowStr(), customTime: false, coupons: {}, manual: {}, redeem: false, order: RULES.map(r => r.id), on: liveFor(Object.keys(STORES)[0]), cat: "all", term: "", rterm: "", detail: false, tab: "item", cart: initialCart() };
+let store = Object.keys(STORES)[0], ver = 0;
 const RUN = { state: "idle", res: null, cart: [], at: "", ver: -1 };   // state: idle | running | ok | fail
-const PRESETS = () => [["live", "所有商店", liveFor()], ...Object.entries(STORES).map(([k, n]) => [k, n + "的規則", liveFor(k)])];
+const PRESETS = () => [...Object.entries(STORES).map(([k, n]) => [k, n, liveFor(k)])];
 const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 const defOrder = () => RULES.map(r => r.id);
 const nCart = () => S.cart.reduce((a, l) => a + l.qty, 0);
@@ -1106,13 +1117,15 @@ const ruleVisible = r => { const q = S.rterm.trim().toLowerCase(); return !q || 
 function renderRules() {
   const preset = PRESETS().find(p => p[0] === store), custom = !sameSet(preset[2], S.on), reordered = S.order.join() !== defOrder().join(), q = S.rterm.trim();
   const vis = S.order.filter(id => ruleVisible(RULES.find(x => x.id === id)));
+  const firstBottom = vis.find(id => RULES.find(x => x.id === id).bottom);
   const rows = vis.map(id => {
     const i = S.order.indexOf(id), r = RULES.find(x => x.id === id), on = S.on.includes(id);
-    return `<div class="rrow${on ? " sel" : ""}"${q ? "" : ` data-drag="${id}" draggable="true"`}>
+    const gids = S.order.filter(x => !!RULES.find(y => y.id === x).bottom === !!r.bottom), gi = gids.indexOf(id);
+    return `${id === firstBottom ? '<div class="rgrp"><b>置底規則</b><span>最後才計算，無法移動到上方</span></div>' : ""}<div class="rrow${on ? " sel" : ""}"${q ? "" : ` data-drag="${id}" draggable="true"`}>
       <label class="cbw" title="勾選＝這次試算要用"><input type="checkbox" data-k="on-${id}" data-on="${id}"${on ? " checked" : ""} aria-label="試算時使用「${r.name}」"></label>
       <div class="rmain"><div class="rt"><span class="rn">${r.name}</span>${tagHtml(r)}<button class="link" data-detail="${id}" aria-haspopup="dialog">詳情</button></div>${S.detail ? `<div class="rs">${summary(r)}</div>` : ""}</div>
       ${canAuto(r) ? `<button class="btn sec outlined" data-auto="${id}" title="自動湊出剛好能套用這條規則的品項，加進購物車"><span><span class="auto-pre">自動</span>加品項</span></button>` : ""}
-      <div class="hd" title="只影響試算順序，不會改規則設定">${q ? "" : `<button data-k="mv-${id}--" data-mv="${id}" data-d="-1" aria-label="${r.name} 往前（先算）"${i ? "" : " disabled"}>${I("M12 19V5M5 12l7-7 7 7")}</button><button data-k="mv-${id}-+" data-mv="${id}" data-d="1" aria-label="${r.name} 往後（後算）"${i < S.order.length - 1 ? "" : " disabled"}>${I("M12 5v14M5 12l7 7 7-7")}</button><span class="grip" title="拖拉調整順序" aria-hidden="true">${I("M4 7h16M4 12h16M4 17h16")}</span>`}</div></div>`;
+      <div class="hd" title="只影響試算順序，不會改規則設定">${q ? "" : `<button data-k="mv-${id}--" data-mv="${id}" data-d="-1" aria-label="${r.name} 往前（先算）"${gi ? "" : " disabled"}>${I("M12 19V5M5 12l7-7 7 7")}</button><button data-k="mv-${id}-+" data-mv="${id}" data-d="1" aria-label="${r.name} 往後（後算）"${gi < gids.length - 1 ? "" : " disabled"}>${I("M12 5v14M5 12l7 7 7-7")}</button><span class="grip" title="拖拉調整順序" aria-hidden="true">${I("M4 7h16M4 12h16M4 17h16")}</span>`}</div></div>`;
   }).join("");
   const emptyBox = !RULES.length ? emptyHtml("nodata") : !vis.length ? emptyHtml("noresult") : "";
   $("ruleHost").innerHTML = `
@@ -1337,7 +1350,7 @@ function rulesHtml(R) {
     const line = x.ok ? `<p class="res-s">${used ? "用在 " + used : x.effect}</p>` : `<p class="res-s no">沒用到：${x.why}</p>`;
     return `<div class="res-r ${x.ok ? "ok" : "no"}">${x.ok ? CHK : CRS}
       <div class="res-m"><div class="res-t"><span class="res-n">${r.name}</span>${tagHtml(r)}<button class="link" data-detail="${r.id}" aria-haspopup="dialog">詳情</button></div>${line}</div>
-      ${x.ok ? (x.amt ? `<span class="res-amt num">−${fmt(x.amt)}</span>` : "") : `<button class="btn sec outlined" data-fix="${r.id}" data-gate="${x.gate}">去修改</button>`}</div>`;
+      ${x.ok ? (x.amt ? `<span class="res-amt num">−${fmt(x.amt)}</span>` : x.fee ? `<span class="res-amt num">+${fmt(x.fee)}</span>` : "") : `<button class="btn sec outlined" data-fix="${r.id}" data-gate="${x.gate}">去修改</button>`}</div>`;
   }).join("");
   return `<div class="res-rules">${rows}</div>`;
 }
@@ -1351,7 +1364,7 @@ function drawResult() {
   if (RUN.state === "fail") head = `<div class="err errbox" role="alert"><span>試算失敗，請稍後再試。${R ? `下面是上一次的結果。` : ""}</span><button class="btn sec sm" data-run>重新計算</button></div>`;
   let body = "";
   if (R) {
-    const disc = R.original - R.pay;
+    const disc = R.original - R.pay + (R.fees || 0);
     body = `<div class="res-cards"><div class="res-card"><span>原價</span><b class="num">${fmt(R.original)}</b></div><div class="res-card hl"><span>折扣</span><b class="num">−${fmt(disc)}</b></div>
       <div class="res-card pay"><span>應付</span><b class="num">${fmt(R.pay)}</b></div><div class="res-card"><span>得到點數</span><b class="num">${R.pointsGot || 0}</b></div><div class="res-card"><span>用掉點數</span><b class="num">${R.pointsUsed || 0}</b></div></div>
       <div class="res-tabs" role="tablist"><button role="tab" data-tab="item" aria-selected="${S.tab === "item"}">看品項</button><button role="tab" data-tab="rule" aria-selected="${S.tab === "rule"}">看規則</button></div>
@@ -1370,7 +1383,7 @@ function update() {
   syncSel();
 }
 
-const TYPE_NAME = { BUY_M_DISCOUNT_PERCENT: "買 M 件打折", BUY_M_DISCOUNT: "買 M 件折價", BUY_M_GET_N_FREE: "買 M 送 N", REDEEM_ITEM: "點數兌換品項", TARGET_PRICE_DISCOUNT: "滿額折價", DISCOUNT_PERCENT: "整單打折", DISCOUNT: "整單折價", PRICE_POINT: "消費集點" };
+const TYPE_NAME = { BUY_M_DISCOUNT_PERCENT: "買 M 件打折", BUY_M_DISCOUNT: "買 M 件折價", BUY_M_GET_N_FREE: "買 M 送 N", REDEEM_ITEM: "點數兌換品項", TARGET_PRICE_DISCOUNT: "滿額折價", DISCOUNT_PERCENT: "整單打折", DISCOUNT: "整單折價", PRICE_POINT: "消費集點", SURCHARGE_PERCENT: "加收服務費（百分比）", SURCHARGE: "加收服務費（固定金額）" };
 const MODE_NAME = { DEFAULT: "自動執行", COUPON: "優惠券", REDEEM: "點數兌換", MANUAL: "手動執行" };
 const itemsByMenu = r => Object.values(MENUS).map(m => [m.name, [...new Set(m.cats.flatMap(c => c[2]))].filter(i => inScope(r, i))]).filter(x => x[1].length);
 function openDetail(id) {
@@ -1380,7 +1393,8 @@ function openDetail(id) {
   $("dlgTitle").textContent = r.name;
   $("dlgBody").innerHTML = [kv("類型", TYPE_NAME[r.type]), kv("模式", MODE_NAME[r.mode]), kv("優惠券代碼", r.code && `<span class="num">${r.code}</span>`),
     kv("服務", SERVES.filter(s => r.serve.includes(s[0])).map(s => s[1]).join("、")), kv("購買數量", r.m), kv("贈送數量", r.n),
-    kv("只折第 M 件", r.onlyLast === undefined ? undefined : r.onlyLast ? "是" : "否"), kv("折扣", r.percent && `打 ${(100 - r.percent) / 10} 折`), kv("折價", r.rebate && `${r.rebate} 元`),
+    kv("只折第 M 件", r.onlyLast === undefined ? undefined : r.onlyLast ? "是" : "否"), kv("折扣", r.type.startsWith("SURCHARGE") ? undefined : r.percent && `打 ${(100 - r.percent) / 10} 折`), kv("折價", r.rebate && `${r.rebate} 元`),
+    kv("加收", r.type === "SURCHARGE_PERCENT" ? `${r.percent}%` : r.type === "SURCHARGE" ? `${r.fee} 元` : undefined),
     kv("門檻金額", r.target && `${r.target} 元`), kv("每消費金額", r.type === "PRICE_POINT" ? `${r.price} 元` : undefined), kv("點數", r.point),
     kv("屬性品項", r.attributeItems && r.attributeItems.map(w => `${GROUPS[w.attrId].name}：${OPTS[w.item]}`).join("、")), kv("適用範圍", !r.attributeItems && r.scope), kv("品項", items), "<hr>",
     kv("適用商店", r.stores.length ? r.stores.map(k => STORES[k]).join("、") : "未套用任何商店"), kv("使用期間", r.sched ? `週${r.sched.days.map(d => WD[d]).join("、")} ${r.sched.from}–${r.sched.to}` : "不限")].join("");
@@ -1466,7 +1480,7 @@ const rh = $("ruleHost");
 rh.addEventListener("dragstart", e => { const row = e.target.closest("[data-drag]"); if (!row) return; dragId = row.dataset.drag; row.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; });
 rh.addEventListener("dragend", () => { dragId = null; rh.querySelectorAll(".rrow").forEach(r => r.classList.remove("dragging", "over")); });
 rh.addEventListener("dragover", e => { const row = e.target.closest("[data-drag]"); if (!row || !dragId) return; e.preventDefault(); rh.querySelectorAll(".rrow.over").forEach(r => r.classList.remove("over")); row.classList.add("over"); });
-rh.addEventListener("drop", e => { const row = e.target.closest("[data-drag]"); if (!row || !dragId || row.dataset.drag === dragId) return; e.preventDefault(); S.order.splice(S.order.indexOf(dragId), 1); S.order.splice(S.order.indexOf(row.dataset.drag), 0, dragId); update(); });
+rh.addEventListener("drop", e => { const row = e.target.closest("[data-drag]"); if (!row || !dragId || row.dataset.drag === dragId) return; e.preventDefault(); const bt = id => !!RULES.find(x => x.id === id).bottom; if (bt(dragId) !== bt(row.dataset.drag)) { toast("置底規則最後才計算，不能移到其他規則上方", "error"); return; } S.order.splice(S.order.indexOf(dragId), 1); S.order.splice(S.order.indexOf(row.dataset.drag), 0, dragId); update(); });
 
 const mq = matchMedia("(max-width: 820px)");
 setDevice(mq.matches, false);
