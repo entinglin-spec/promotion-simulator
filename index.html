@@ -79,7 +79,14 @@ h1 { font-size: 20px; font-weight: 600; } h2 { font-size: 16px; font-weight: 600
 .ff > span { position: absolute; top: -9px; left: 10px; padding: 0 4px; background: #fff; font-size: 12px; line-height: 18px; color: var(--sub); z-index: 1; pointer-events: none; }
 .ff > input, .ff > select { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--bd); border-radius: 4px; background: #fff; font-size: 16px; }
 .ff > select { appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer; background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M6.5 9.5l5.5 5.5 5.5-5.5' fill='none' stroke='%238E8F98' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 8px center; }
-.ff > input.pk-dt { padding-right: 40px; cursor: pointer; }
+.ff > input.pk-dt { padding-right: 12px; cursor: pointer; }
+.ff[hidden] { display: none; }
+.ctl > .otime { font-size: 16px; flex: 1 1 100%; justify-content: flex-start; min-height: 38px; } .ctl > .otime .sw { margin: 0; }
+.ohead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.ohead .psub { margin: 0; }
+.otime { display: flex; align-items: center; gap: 8px; min-height: 42px; font-size: 14px; color: var(--txt); white-space: nowrap; }
+.otime .sw { margin: 0 -8px 0 -4px; }
+.qic { display: inline-flex; color: var(--sub); cursor: help; }
 .ff-x { position: absolute; right: 10px; top: 10px; width: 20px; height: 20px; padding: 0; border: 0; background: none; color: var(--sub); display: flex; align-items: center; justify-content: center; border-radius: 50%; }
 .ff-x:hover { color: var(--txt); background: var(--gray); }
 .sel-native { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
@@ -368,7 +375,7 @@ body.frame-on { background: #e9edf0; }
 /* 精靈外框：步驟列 / 左右兩欄 / 底部按鈕 */
 .wiz { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; border-radius: 15px; box-shadow: var(--shadow); overflow: hidden; }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); padding: 16px 24px; border-bottom: 1px solid var(--bd); flex-shrink: 0; }
-.stp { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: none; font-size: 16px; text-align: left; color: var(--txt); }
+.stp { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border: 0; border-radius: 10px; background: none; font-size: 16px; text-align: left; color: var(--txt); }
 .stp:hover { background: var(--gray); }
 .stp i { width: 24px; height: 24px; border-radius: 50%; background: #D4D4D4; color: #fff; font-style: normal; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .stp[aria-current="step"] { background: var(--pri-bg); font-weight: 600; } .stp[aria-current="step"] i { background: var(--pri); }
@@ -385,7 +392,7 @@ body.frame-on { background: #e9edf0; }
 .wfoot { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--bd); flex-shrink: 0; }
 .phd { display: flex; align-items: center; gap: 8px; min-height: 40px; }
 .phd h2 { font-size: 18px; }
-.psub { margin: 0 0 24px; font-size: 14px; color: var(--txt); }
+.psub { margin: 0 0 12px; font-size: 14px; color: var(--txt); }
 .phd + .psub { margin: 4px 0 16px; }
 .ctl { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
 .ctl .ff { flex: 1 1 0; min-width: 140px; }
@@ -406,7 +413,7 @@ body.frame-on { background: #e9edf0; }
 .pane[data-s="1"] { overflow: hidden; }
 #ruleHost { min-height: 0; }
 .app.m .pane[data-s="1"] { overflow: visible; }
-.app.m .rtbl { overflow: visible; flex: none; }
+.app.m .rtbl { overflow: clip; flex: none; }
 .app.m #ruleHost { flex: none; }
 .app.m .auto-pre { display: none; }
 .app.m .rtbl .rth { position: static; }
@@ -507,11 +514,17 @@ body.frame-on { background: #e9edf0; }
 /* ③ 結果：計算中 / 過期 / 失敗 */
 .rwrap { position: relative; min-height: 140px; }
 .rwrap.busy > .rcont { opacity: .35; pointer-events: none; }
+.skel { display: flex; flex-direction: column; gap: 16px; min-height: 420px; }
+.skel .sk { display: block; background: #F3F3F4; border-radius: 4px; }
+.app:not(.m) .skel .h40:nth-of-type(2) { width: 600px; max-width: 100%; }
+.app:not(.m) .skel { min-height: 563px; }
+.skel .h20 { width: 200px; max-width: 100%; height: 20px; margin-bottom: 9px; } .skel .h40 { height: 40px; } .skel .fill { flex: 1; min-height: 240px; }
 .spin { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 20px; background: #fff; border: 1px solid var(--line); border-radius: 99px; box-shadow: 0 4px 16px rgba(0,0,0,.12); font-weight: 600; white-space: nowrap; }
 .spin i { width: 18px; height: 18px; border: 3px solid var(--pri-bg); border-top-color: var(--pri); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin i { animation: none; border-top-color: var(--pri-bg); background: var(--pri); } }
 .phd .live { margin-left: 4px; }
+.live.stale.act { color: #4A90E2; font-weight: 600; cursor: pointer; } .live.stale.act:hover { text-decoration: underline; }
 .live.run { color: var(--pri-t); } .live.bad { color: var(--err); } .live.bad i { background: var(--err); } .live.stale { color: var(--warn); } .live.stale i { background: var(--warn); } .live.none i { background: var(--bd); }
 .errbox { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; }
 .errbox .btn { margin-left: auto; }
@@ -526,11 +539,13 @@ body.frame-on #dlg { width: min(384px, calc(100vw - 16px)); }
 .app.m .pane { overflow: visible; padding: 16px; }
 .app.m .pane.cartp { border-left: 0; border-top: 8px solid var(--bg); }
 .app.m .steps { padding: 8px; }
-.app.m .stp { gap: 6px; padding: 0 6px; height: 44px; font-size: 14px; }
+.app.m .stp { gap: 4px; padding: 0 8px; height: 60px; font-size: 14px; border-radius: 10px; }
+.app.m .stp .stx { padding: 4px 0; line-height: 1.4; }
 .app.m .stp i { width: 20px; height: 20px; font-size: 12px; }
 .app.m .stp { white-space: nowrap; }
-.app.m .stp[data-go="3"] { flex-wrap: wrap; align-content: center; row-gap: 0; min-height: 44px; height: auto; padding-top: 4px; padding-bottom: 4px; }
+.app.m .stp[data-go="3"] { flex-wrap: wrap; align-content: center; row-gap: 8px; }
 .app.m .stp .live { flex-basis: 100%; margin: 0 0 0 26px; font-size: 10px; line-height: 1.3; }
+.app.m .stp .live.act { margin: 0; font-size: 14px; line-height: 1.1; letter-spacing: .5px; font-weight: 600; color: #5292D9; }
 .app.m .wfoot { position: sticky; bottom: 0; z-index: 5; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: #fff; box-shadow: 0 -2px 8px rgba(0,0,0,.08); }
 .app.m .wfoot .hint { display: none; }
 .app.m .split { grid-template-columns: 112px minmax(0, 1fr); }
@@ -616,9 +631,9 @@ body.frame-on #dlg { width: min(384px, calc(100vw - 16px)); }
     <div class="content">
       <div class="wiz" id="wiz" data-step="1">
         <div class="steps" role="tablist" aria-label="步驟">
-          <button class="stp" data-go="1" aria-current="step"><i>1</i>選規則</button>
-          <button class="stp" data-go="2" aria-current="false"><i>2</i>模擬點餐</button>
-          <button class="stp" data-go="3" aria-current="false"><i>3</i>看結果<span class="live none" id="live" aria-live="polite"><i></i><span id="liveTx">尚未試算</span></span></button>
+          <button class="stp" data-go="1" aria-current="step"><i>1</i><span class="stx">選規則</span></button>
+          <button class="stp" data-go="2" aria-current="false"><i>2</i><span class="stx">模擬點餐</span></button>
+          <button class="stp" data-go="3" aria-current="false"><i>3</i><span class="stx">看結果</span><span class="live none" id="live" aria-live="polite"><i></i><span id="liveTx">尚未計算</span></span></button>
         </div>
         <div class="wbody">
 
@@ -635,7 +650,7 @@ body.frame-on #dlg { width: min(384px, calc(100vw - 16px)); }
           </section>
 
           <section class="pane" data-s="2" aria-label="模擬點餐">
-            <p class="psub">設定下單條件，再加入品項建立一筆測試訂單。</p>
+            <div class="ohead"><p class="psub">設定下單條件，再加入品項建立一筆測試訂單。</p><div class="otime"><span id="timeLbl">下單時間：現在</span><button class="sw" role="switch" aria-checked="false" aria-labelledby="timeLbl" id="timeSw" data-timesw></button></div></div>
             <button class="btn sec text" id="openOrder" aria-expanded="false" hidden>從訂單帶入</button>
             <div class="oload" id="orderPanel" hidden>
               <div class="g3">
@@ -650,7 +665,7 @@ body.frame-on #dlg { width: min(384px, calc(100vw - 16px)); }
               <div class="ctl">
                 <label class="ff"><span>菜單</span><select id="menu"></select></label>
                 <label class="ff"><span>服務類型</span><select id="serve"></select></label>
-                <div class="ff"><span>下單時間</span><input id="tdt" readonly class="pk-dt num" data-pkopen="1" data-kind="dt" data-b="sdt"><button class="ff-x" data-dtreset aria-label="還原為預設下單時間"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+                <div class="ff" id="tFf" hidden><span>下單時間</span><input id="tdt" readonly class="pk-dt num" data-pkopen="1" data-kind="dt" data-b="sdt"></div>
               </div>
               <div class="sbox"><span class="s-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><input id="itemSearch" class="search" placeholder="搜尋品項名稱或 SKU" autocomplete="off"><button class="s-x" data-sclear hidden aria-label="清除搜尋"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
               <div class="split"><div class="catcol" id="catCol"></div><div class="itcol" id="itemCol"></div></div>
@@ -667,13 +682,6 @@ body.frame-on #dlg { width: min(384px, calc(100vw - 16px)); }
             <div id="rbody"></div>
           </section>
 
-        </div>
-        <div class="wfoot">
-          <div class="spacer"></div>
-          <button class="btn" data-go="1" data-s="2" hidden>上一步</button>
-          <button class="btn" data-go="2" data-s="3" hidden>上一步</button>
-          <button class="btn" data-go="2" data-s="1">下一步</button>
-          <button class="btn pri runBtn" data-run data-s="1 2" hidden>試算</button>
         </div>
       </div>
     </div>
@@ -1004,7 +1012,8 @@ function simulate(s) {
 }
 /* ===================== UI ===================== */
 const $ = id => document.getElementById(id);
-const DEF_TIME = "2026-11-18T15:00", WD = "日一二三四五六";
+const nowStr = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+const WD = "日一二三四五六";
 const MODE_TAG = { COUPON: "顧客兌券", REDEEM: "顧客兌點", MANUAL: "店員手動" };
 const TAG_HELP = { COUPON: "手動規則：顧客出示優惠券才會用", REDEEM: "手動規則：顧客選擇用點數兌換才會用", MANUAL: "手動規則：店員在 POS 手動加才會用" };
 const tagHtml = r => (MODE_TAG[r.mode] ? `<span class="chip ${r.mode.toLowerCase()}" title="${TAG_HELP[r.mode]}">${MODE_TAG[r.mode]}</span>` : "")
@@ -1025,7 +1034,7 @@ let seq = 0;
 const line = (item, over = null, qty = 1) => ({ id: ++seq, item, attr: { ...defaultSel(item), ...(over || {}) }, qty });
 const liveFor = store => RULES.filter(r => store ? r.stores.includes(store) : r.stores.length).map(r => r.id);
 const initialCart = () => [];
-const S = { serve: "take", menu: "base", time: DEF_TIME, coupons: {}, manual: {}, redeem: false, order: RULES.map(r => r.id), on: liveFor(), cat: "all", term: "", rterm: "", detail: false, tab: "item", cart: initialCart() };
+const S = { serve: "take", menu: "base", time: nowStr(), customTime: false, coupons: {}, manual: {}, redeem: false, order: RULES.map(r => r.id), on: liveFor(), cat: "all", term: "", rterm: "", detail: false, tab: "item", cart: initialCart() };
 let store = "live", ver = 0;
 const RUN = { state: "idle", res: null, cart: [], at: "", ver: -1 };   // state: idle | running | ok | fail
 const PRESETS = () => [["live", "所有商店", liveFor()], ...Object.entries(STORES).map(([k, n]) => [k, n + "的規則", liveFor(k)])];
@@ -1046,10 +1055,13 @@ function setStep(n) {
   document.querySelectorAll(".stp").forEach(b => b.setAttribute("aria-current", +b.dataset.go === n ? "step" : "false"));
   document.querySelectorAll("[data-s]").forEach(el => { el.hidden = !el.dataset.s.split(" ").includes(String(n)); });
   document.querySelectorAll(".pane").forEach(p => p.scrollTop = 0);
+  if (n === 3 && !RUN.res && RUN.state !== "running" && S.cart.length) runSim();   // 第一次進結果頁：自動計算
   if (isPhone()) { document.querySelector(".content").scrollTop = 0; document.querySelector(".wbody").scrollTop = 0; }
 }
 const jump = s => setStep({ rule: 1, item: 2, cart: 2, result: 3 }[s] || +s);
 function setDevice(phone, preview) {
+  const ot = document.querySelector(".otime");   // 手機版：下單時間開關移到服務類型下方
+  if (ot) { if (phone) $("tFf").before(ot); else document.querySelector(".ohead").append(ot); }
   $("app").classList.toggle("m", phone); $("app").classList.toggle("frame", phone && preview);
   document.body.classList.toggle("m-on", phone); document.body.classList.toggle("frame-on", phone && preview);
   document.querySelectorAll("[data-device]").forEach(b => b.setAttribute("aria-pressed", (b.dataset.device === "phone") === phone));
@@ -1062,6 +1074,7 @@ function renderScenario() {
   $("menu").innerHTML = Object.entries(MENUS).map(([k, m]) => `<option value="${k}"${k === S.menu ? " selected" : ""}>${m.name}</option>`).join("");
   const cats = MENUS[S.menu].cats; if (!cats.some(c => c[0] === S.cat)) S.cat = cats[0][0];
   $("tdt").value = S.time.slice(0, 10) + " " + S.time.slice(11, 16);
+  $("tFf").hidden = !S.customTime; $("timeLbl").textContent = S.customTime ? "下單時間：指定" : "下單時間：現在"; $("timeSw").setAttribute("aria-checked", S.customTime);
 }
 const inCart = i => S.cart.filter(l => l.item === i).reduce((a, l) => a + l.qty, 0);
 function renderItems() {
@@ -1128,7 +1141,7 @@ function autoAdd(id) {
     addQty(it, add); msg = `已加 ${add} 件「${ITEMS[it].name}」`;
   }
   if (!S.on.includes(id)) S.on.push(id);
-  update(); toast(msg + "，可在右側購物車確認，再按「試算」");
+  update(); toast(msg + "，可在右側購物車確認");
 }
 
 /* ---- ③ 購物車（只列出影響價格或規則的選項；點「選項」開彈窗變更） ---- */
@@ -1269,6 +1282,7 @@ function popClick(e) {
 /* ---- 試算：計算中 / 更新時間 / 失敗 ---- */
 function runSim(delay = 650) {
   if (RUN.state === "running") return;
+  if (!S.customTime) S.time = nowStr();     // 「現在」：每次計算都取當下時間
   const snap = JSON.parse(JSON.stringify(S)), v = ver;
   RUN.state = "running"; drawResult();
   const done = () => {
@@ -1330,12 +1344,11 @@ function rulesHtml(R) {
 function drawResult() {
   const R = RUN.res, running = RUN.state === "running", stale = !!R && RUN.ver !== ver;
   const live = $("live"), lt = $("liveTx");
-  live.className = "live " + (running ? "run" : RUN.state === "fail" ? "bad" : !R ? "none" : stale ? "stale" : "");
-  lt.textContent = running ? "計算中…" : RUN.state === "fail" ? "更新失敗" : !R ? "尚未試算" : `更新時間 ${RUN.at}${stale ? "・設定已變更" : ""}`;
-  document.querySelectorAll(".runBtn").forEach(b => { b.disabled = running || !S.cart.length; b.textContent = running ? "計算中…" : "試算"; b.classList.toggle("dot", !!R && stale && !running); });
+  live.className = "live " + (running ? "none" : RUN.state === "fail" ? "bad" : !R || !stale ? "none" : "stale");
+  lt.textContent = running ? "計算中…" : RUN.state === "fail" ? "更新失敗" : !R ? "尚未計算" : stale ? "重新計算" : "";
+  const act = stale && !running; live.toggleAttribute("data-run", act); live.setAttribute("role", act ? "button" : "status"); live.classList.toggle("act", act);
   let head = "";
-  if (RUN.state === "fail") head = `<div class="err errbox" role="alert"><span>試算失敗，請稍後再試。${R ? `下面是 ${RUN.at} 的上一次結果。` : ""}</span><button class="btn sec sm" data-run>重試</button></div>`;
-  else if (stale && !running) head = `<div class="note">規則或購物車已變更，下面是 ${RUN.at} 的結果。 <button class="link" data-run>重新試算</button></div>`;
+  if (RUN.state === "fail") head = `<div class="err errbox" role="alert"><span>試算失敗，請稍後再試。${R ? `下面是上一次的結果。` : ""}</span><button class="btn sec sm" data-run>重新計算</button></div>`;
   let body = "";
   if (R) {
     const disc = R.original - R.pay;
@@ -1343,8 +1356,10 @@ function drawResult() {
       <div class="res-card pay"><span>應付</span><b class="num">${fmt(R.pay)}</b></div><div class="res-card"><span>得到點數</span><b class="num">${R.pointsGot || 0}</b></div><div class="res-card"><span>用掉點數</span><b class="num">${R.pointsUsed || 0}</b></div></div>
       <div class="res-tabs" role="tablist"><button role="tab" data-tab="item" aria-selected="${S.tab === "item"}">看品項</button><button role="tab" data-tab="rule" aria-selected="${S.tab === "rule"}">看規則</button></div>
       ${S.tab === "item" ? itemsHtml(R) : rulesHtml(R)}`;
-  } else if (!running && RUN.state !== "fail") body = '<div class="res-none">請先新增規則與品項後點擊「試算」</div>';
-  $("rbody").innerHTML = `<div class="rwrap${running ? " busy" : ""}">${running ? '<div class="spin" role="status"><i></i>計算中…</div>' : ""}<div class="rcont">${head}${body}</div></div>`;
+  } else if (!running && RUN.state !== "fail") body = '<div class="res-none">購物車是空的，請先加入品項</div>';
+  $("rbody").innerHTML = running
+    ? '<div class="skel" role="status" aria-label="計算中"><i class="sk h20"></i><i class="sk h40"></i><i class="sk h40"></i><i class="sk fill"></i></div>'
+    : `<div class="rwrap"><div class="rcont">${head}${body}</div></div>`;
 }
 /* 一次重繪（輸入改動 → 結果標示為過期，按「試算」才更新）；保留焦點 */
 function update() {
@@ -1385,11 +1400,12 @@ document.addEventListener("click", e => {
   if (popClick(e)) return;
   const orow = e.target.closest("[data-opt]");
   if (orow && OD) { const [path, oid] = orow.dataset.opt.split("|"); OD.err = toggleOpt(OD, path, oid) || ""; renderOptDlg(); return; }
+  const rr = e.target.closest("#live[data-run]"); if (rr) { runSim(); if (step < 3) setStep(3); return; }
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
   if (d.detail) openDetail(d.detail);
   else if (d.close) $(d.close).close();
-  else if (d.run !== undefined) { runSim(); if (step < 3) setStep(3); }
+  else if (d.run !== undefined) { runSim(); }
   else if (d.qa) {
     if (+d.d > 0) addQty(d.qa, 1);
     else { const ls = S.cart.filter(l => l.item === d.qa), l = ls[ls.length - 1]; if (l) { l.qty--; if (l.qty <= 0) S.cart = S.cart.filter(x => x !== l); } }
@@ -1406,7 +1422,7 @@ document.addEventListener("click", e => {
   else if (d.optedit) openOpt(+d.optedit);
   else if (d.sclear !== undefined) { const inp = b.parentElement.querySelector("input"); inp.value = ""; inp.dispatchEvent(new Event("input", { bubbles: true })); inp.focus(); }
   else if (d.optok !== undefined) applyOpt();
-  else if (d.dtreset !== undefined) { S.time = DEF_TIME; renderScenario(); update(); }
+  else if (d.timesw !== undefined) { S.customTime = !S.customTime; S.time = nowStr(); renderScenario(); update(); }
   else if (d.auto) autoAdd(d.auto);
   else if (d.tab) { S.tab = d.tab; drawResult(); }
   else if (d.resetall !== undefined) { S.on = [...PRESETS().find(p => p[0] === store)[2]]; S.order = defOrder(); update(); }
@@ -1440,7 +1456,7 @@ $("fromOrder").onclick = () => {
   const no = $("orderNo").value.replace(/[#\s]/g, ""), st = $("orderStore").value, dt = $("orderDate").value, o = ORDERS[`${st}|${dt}|${no}`], err = $("orderErr");
   if (!o) { err.textContent = `${STORES[st]} ${dt} 找不到 #${no}（示範：信義店 2026-11-17 #0312、大安店 2026-11-16 #0458）`; err.hidden = false; return; }
   err.hidden = true;
-  Object.assign(S, { serve: o.serve, time: o.time, menu: o.serve === "deli" ? "deli" : "base", on: liveFor(o.store), cat: "all", term: "" }); store = o.store; $("itemSearch").value = "";
+  Object.assign(S, { serve: o.serve, time: o.time, customTime: true, menu: o.serve === "deli" ? "deli" : "base", on: liveFor(o.store), cat: "all", term: "" }); store = o.store; $("itemSearch").value = "";
   S.cart = o.lines.map(([i, a, q]) => line(i, a, q));
   renderScenario(); setOrderPanel(false); update();
   toast(`已帶入訂單 #${no}：${STORES[o.store]}、${SERVES.find(s => s[0] === o.serve)[1]}、${o.time.replace("T", " ")}`);
